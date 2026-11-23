@@ -5,11 +5,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from mkconvert import converters, parsers
+from mkconvert._core import MissingDependencyError
 
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from mkconvert._core import OnUnsupported
     from mkconvert.converters import HtmlToMarkdownConverter, HtmlToMarkdownOptions
+    from mkconvert.events import Event
     from mkconvert.parsers import MarkdownOptions, MarkdownParser
 
 
@@ -36,6 +40,50 @@ def to_html(
     """
     md = get_parser(parser, options, on_unsupported=on_unsupported, **parser_options)
     return md.convert(text)
+
+
+def iter_events(
+    text: str,
+    *,
+    parser: str | None = None,
+    options: MarkdownOptions | None = None,
+    on_unsupported: OnUnsupported = "warn",
+    **parser_options: Any,
+) -> Iterator[Event]:
+    """Iterate over parsed Markdown events.
+
+    When `parser` is `None`, picks the first installed parser with
+    `supports_iter = True`.
+
+    Args:
+        text: Markdown source.
+        parser: Parser name (see `list_parsers(supports_iter=True)`).
+        options: Common options; `None` for plain CommonMark.
+        on_unsupported: What to do with options the parser cannot honour:
+            `"warn"`, `"raise"` or `"ignore"`.
+        parser_options: Parser-specific options, see the parser class.
+
+    Raises:
+        ValueError: Unknown parser name.
+        MissingDependencyError: No suitable parser is installed.
+        NotImplementedError: The named parser does not support `iter_events`.
+    """
+    if parser is None:
+        cls = next(
+            (c for c in parsers.registry if c.supports_iter and c.is_available()),
+            None,
+        )
+        if cls is None:
+            extras = ", ".join(sorted({c.extra for c in parsers.registry if c.supports_iter}))
+            msg = (
+                "No Markdown parser with iter_events support is installed. "
+                f"Install one of the extras: {extras}"
+            )
+            raise MissingDependencyError(msg)
+        md = cls(options, on_unsupported=on_unsupported, **parser_options)
+    else:
+        md = get_parser(parser, options, on_unsupported=on_unsupported, **parser_options)
+    return md.iter_events(text)
 
 
 def to_markdown(
@@ -107,13 +155,18 @@ def get_converter_class(name: str) -> type[HtmlToMarkdownConverter]:
     return converters.registry.get(name)
 
 
-def list_parsers(*, available_only: bool = False) -> list[str]:
+def list_parsers(*, available_only: bool = False, supports_iter: bool = False) -> list[str]:
     """Names of the registered parsers, in order of preference.
 
     Args:
         available_only: Only parsers whose package is installed.
+        supports_iter: Only parsers that implement `iter_events`.
     """
-    return parsers.registry.names(available_only=available_only)
+    return [
+        c.name
+        for c in parsers.registry
+        if (not available_only or c.is_available()) and (not supports_iter or c.supports_iter)
+    ]
 
 
 def list_converters(*, available_only: bool = False) -> list[str]:

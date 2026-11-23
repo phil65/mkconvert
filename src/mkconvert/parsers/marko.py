@@ -5,11 +5,12 @@ from __future__ import annotations
 import html
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from mkconvert import events as ev
 from mkconvert.parsers.base import MarkdownParser
 
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from marko.element import Element
     from marko.helpers import MarkoExtension
@@ -40,6 +41,7 @@ class MarkoParser(MarkdownParser):
     name = "marko"
     requires = ("marko",)
     extra = "marko"
+    supports_iter: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
         "strikethrough",
@@ -107,3 +109,130 @@ class MarkoParser(MarkdownParser):
 
     def _render(self, text: str) -> str:
         return self._md.convert(text)
+
+    def _iter_events(self, text: str) -> Iterator[ev.Event]:
+        doc = self._md.parse(text)
+        yield from _walk_element(doc, hard_breaks=self.options.hard_breaks)
+
+
+def _norm_align(value: Any) -> ev.Alignment:
+    if value in ("left", "center", "right"):
+        return value
+    return None
+
+
+def _leaf_element(el: Any, *, hard_breaks: bool) -> ev.Event | None:
+    name = type(el).__name__
+    children = getattr(el, "children", None)
+    event: ev.Event | None = None
+    if name in ("RawText", "Literal"):
+        event = ev.Text(str(children or ""))
+    elif name == "CodeSpan":
+        event = ev.Code(str(children or ""))
+    elif name in ("FencedCode", "CodeBlock"):
+        items = children if isinstance(children, list) else []
+        code = "".join(str(getattr(c, "children", "")) for c in items)
+        info = str(getattr(el, "lang", "") or "").strip()
+        event = ev.CodeBlock(code=code, info=info)
+    elif name == "LineBreak":
+        event = (
+            ev.SoftBreak() if (getattr(el, "soft", True) and not hard_breaks) else ev.HardBreak()
+        )
+    elif name == "ThematicBreak":
+        event = ev.ThematicBreak()
+    elif name == "HTMLBlock":
+        event = ev.Html(str(getattr(el, "body", "")), block=True)
+    elif name == "InlineHTML":
+        event = ev.Html(str(children or ""), block=False)
+    elif name == "FootnoteRef":
+        event = ev.FootnoteReference(label=str(getattr(el, "label", "")))
+    return event
+
+
+def _walk_element(el: Any, *, hard_breaks: bool) -> Iterator[ev.Event]:
+    name = type(el).__name__
+    children = getattr(el, "children", None)
+
+    if name == "BlankLine":
+        return
+
+    if (leaf := _leaf_element(el, hard_breaks=hard_breaks)) is not None:
+        yield leaf
+        return
+
+    if name == "Table":
+        rows = children if isinstance(children, list) else []
+        head_rows = [
+            r
+            for r in rows
+            if getattr(r, "children", None) and getattr(r.children[0], "header", False)
+        ]
+        body_rows = [r for r in rows if r not in head_rows]
+        aligns: tuple[ev.Alignment, ...] = ()
+        if rows and getattr(rows[0], "children", None):
+            aligns = tuple(_norm_align(getattr(c, "align", None)) for c in rows[0].children)
+        table_tag = ev.Table(alignments=aligns)
+        yield ev.Start(table_tag)
+        if head_rows:
+            head = ev.TableHead()
+            yield ev.Start(head)
+            for row in head_rows:
+                yield from _walk_element(row, hard_breaks=hard_breaks)
+            yield ev.End(head)
+        if body_rows:
+            body = ev.TableBody()
+            yield ev.Start(body)
+            for row in body_rows:
+                yield from _walk_element(row, hard_breaks=hard_breaks)
+            yield ev.End(body)
+        yield ev.End(table_tag)
+        return
+
+    tag: ev.Tag | None = None
+    simple_tags: dict[str, ev.Tag] = {
+        "Paragraph": ev.Paragraph(),
+        "Quote": ev.BlockQuote(),
+        "ListItem": ev.ListItem(),
+        "Emphasis": ev.Emphasis(),
+        "StrongEmphasis": ev.Strong(),
+        "Strikethrough": ev.Strikethrough(),
+        "TableRow": ev.TableRow(),
+    }
+    if name in simple_tags:
+        tag = simple_tags[name]
+    elif name in ("Heading", "SetextHeading"):
+        tag = ev.Heading(level=int(getattr(el, "level", 1)))
+    elif name == "Alert":
+        tag = ev.Alert(kind=str(getattr(el, "alert_type", "")).lower())
+    elif name == "List":
+        tag = ev.List(
+            ordered=bool(getattr(el, "ordered", False)),
+            start=int(getattr(el, "start", 1)),
+        )
+    elif name in ("Link", "AutoLink", "Url"):
+        tag = ev.Link(
+            url=str(getattr(el, "dest", "")),
+            title=str(getattr(el, "title", "") or ""),
+        )
+    elif name == "Image":
+        tag = ev.Image(
+            url=str(getattr(el, "dest", "")),
+            title=str(getattr(el, "title", "") or ""),
+        )
+    elif name == "TableCell":
+        tag = ev.TableCell(
+            header=bool(getattr(el, "header", False)),
+            align=_norm_align(getattr(el, "align", None)),
+        )
+    elif name == "FootnoteDef":
+        tag = ev.FootnoteDefinition(label=str(getattr(el, "label", "")))
+
+    if tag is not None:
+        yield ev.Start(tag)
+    if name == "Paragraph" and (checked := getattr(el, "checked", None)) is not None:
+        yield ev.TaskListMarker(bool(checked))
+    if isinstance(children, list):
+        for child in children:
+            yield from _walk_element(child, hard_breaks=hard_breaks)
+    if tag is not None:
+        yield ev.End(tag)

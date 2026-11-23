@@ -14,6 +14,7 @@ from mkconvert.parsers.markdown2 import Markdown2Parser
 from mkconvert.parsers.markdown_it_pyrs import MarkdownItPyrsParser
 from mkconvert.parsers.marko import MarkoParser
 from mkconvert.parsers.mistune import MistuneParser
+from mkconvert.parsers.mordant import MordantParser
 from mkconvert.parsers.pyromark import PyromarkParser
 from mkconvert.parsers.python_markdown import PythonMarkdownParser
 
@@ -24,6 +25,7 @@ for _cls in (
     ComrakParser,
     PyromarkParser,
     MarkdownItPyrsParser,
+    MordantParser,
     CmarkgfmParser,
     MistuneParser,
     MarkoParser,
@@ -41,6 +43,7 @@ __all__ = [
     "MarkdownParser",
     "MarkoParser",
     "MistuneParser",
+    "MordantParser",
     "PyromarkParser",
     "PythonMarkdownParser",
     "registry",

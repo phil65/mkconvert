@@ -1,0 +1,207 @@
+"""Tests for the shared event iterator API (`iter_events`)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from mkconvert import MarkdownOptions, events as ev, iter_events, list_parsers
+
+
+if TYPE_CHECKING:
+    from mkconvert import MarkdownParser
+
+
+def _assert_balanced(stream: list[ev.Event]) -> None:
+    stack: list[ev.Tag] = []
+    for item in stream:
+        if isinstance(item, ev.Start):
+            stack.append(item.tag)
+        elif isinstance(item, ev.End):
+            assert stack, f"Unexpected End({item.tag!r}) with empty stack"
+            opened = stack.pop()
+            assert opened == item.tag, f"Mismatched Start({opened!r}) / End({item.tag!r})"
+    assert not stack, f"Unclosed Start tags: {stack!r}"
+
+
+def _collect_text(stream: list[ev.Event]) -> str:
+    return "".join(item.text for item in stream if isinstance(item, ev.Text))
+
+
+def test_list_parsers_supports_iter() -> None:
+    names = list_parsers(supports_iter=True)
+    assert names == ["pyromark", "markdown-it-pyrs", "mistune", "marko", "python-markdown"]
+
+
+def test_top_level_iter_events_auto_selects_iterable_parser() -> None:
+    if not list_parsers(available_only=True, supports_iter=True):
+        pytest.skip("no iterable parser installed")
+    result = list(iter_events("# Hello\n"))
+    _assert_balanced(result)
+    assert any(isinstance(e, ev.Start) and isinstance(e.tag, ev.Heading) for e in result)
+    assert "Hello" in _collect_text(result)
+
+
+def test_unsupported_parser_raises_not_implemented(parser_cls: type[MarkdownParser]) -> None:
+    if parser_cls.supports_iter:
+        return
+    parser = parser_cls()
+    with pytest.raises(NotImplementedError, match="iter_events"):
+        parser.iter_events("# Hi\n")
+
+
+def test_commonmark_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter:
+        pytest.skip(f"{parser_cls.name} does not support iter_events")
+
+    source = (
+        "# Title\n\n"
+        'Paragraph with *em*, **strong**, `code`, [link](https://example.com "t"), '
+        '![alt](img.png "it").\n'
+        "Line 1  \n"
+        "Line 2\n\n"
+        "> Quote\n\n"
+        "- a\n- b\n\n"
+        "---\n\n"
+        "1. one\n2. two\n\n"
+        "```python\nx = 1\n```\n\n"
+        "<div>raw</div>\n\n"
+        "Inline <b>html</b>.\n"
+    )
+    stream = list(parser_cls().iter_events(source))
+    _assert_balanced(stream)
+
+    starts = [e.tag for e in stream if isinstance(e, ev.Start)]
+    assert any(isinstance(t, ev.Heading) and t.level == 1 for t in starts)
+    assert ev.Paragraph() in starts
+    assert ev.Emphasis() in starts
+    assert ev.Strong() in starts
+    assert ev.Link(url="https://example.com", title="t") in starts
+    assert ev.Image(url="img.png", title="it") in starts
+    assert ev.BlockQuote() in starts
+    assert ev.List(ordered=False, start=1) in starts
+    assert ev.List(ordered=True, start=1) in starts
+    assert ev.ListItem() in starts
+
+    assert ev.Code("code") in stream
+    assert ev.HardBreak() in stream
+    assert ev.ThematicBreak() in stream
+    assert any(
+        isinstance(e, ev.CodeBlock) and e.info == "python" and "x = 1" in e.code for e in stream
+    )
+    assert any(isinstance(e, ev.Html) and e.block and "<div>raw</div>" in e.html for e in stream)
+    assert any(isinstance(e, ev.Html) and not e.block and "<b>" in e.html for e in stream)
+
+
+def test_front_matter_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter:
+        pytest.skip(f"{parser_cls.name} does not support iter_events")
+
+    source = "---\ntitle: hidden\n---\n\n# Visible\n"
+    stripped = list(parser_cls().iter_events(source))
+    _assert_balanced(stripped)
+    assert "hidden" not in _collect_text(stripped)
+    assert "Visible" in _collect_text(stripped)
+
+    kept = list(parser_cls(MarkdownOptions(front_matter=False)).iter_events(source))
+    _assert_balanced(kept)
+    assert "hidden" in _collect_text(kept)
+
+
+def test_tables_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "tables" not in parser_cls.supported_options:
+        pytest.skip()
+
+    source = "| a | b |\n|:---|---:|\n| 1 | 2 |\n"
+    stream = list(parser_cls(MarkdownOptions(tables=True)).iter_events(source))
+    _assert_balanced(stream)
+    starts = [e.tag for e in stream if isinstance(e, ev.Start)]
+    assert ev.Table(alignments=("left", "right")) in starts
+    assert ev.TableHead() in starts
+    assert ev.TableBody() in starts
+    assert ev.TableRow() in starts
+    assert ev.TableCell(header=True, align="left") in starts
+    assert ev.TableCell(header=True, align="right") in starts
+    assert ev.TableCell(header=False, align="left") in starts
+    assert ev.TableCell(header=False, align="right") in starts
+
+
+def test_strikethrough_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "strikethrough" not in parser_cls.supported_options:
+        pytest.skip()
+
+    stream = list(parser_cls(MarkdownOptions(strikethrough=True)).iter_events("~~gone~~\n"))
+    _assert_balanced(stream)
+    assert any(isinstance(e, ev.Start) and e.tag == ev.Strikethrough() for e in stream)
+
+
+def test_task_lists_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "task_lists" not in parser_cls.supported_options:
+        pytest.skip()
+
+    stream = list(
+        parser_cls(MarkdownOptions(task_lists=True)).iter_events("- [x] done\n- [ ] todo\n")
+    )
+    _assert_balanced(stream)
+    assert ev.TaskListMarker(checked=True) in stream
+    assert ev.TaskListMarker(checked=False) in stream
+
+
+def test_footnotes_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "footnotes" not in parser_cls.supported_options:
+        pytest.skip()
+
+    stream = list(
+        parser_cls(MarkdownOptions(footnotes=True)).iter_events("Text[^1]\n\n[^1]: Note.\n")
+    )
+    _assert_balanced(stream)
+    assert ev.FootnoteReference(label="1") in stream
+    assert any(
+        isinstance(e, ev.Start) and e.tag == ev.FootnoteDefinition(label="1") for e in stream
+    )
+
+
+def test_alerts_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "alerts" not in parser_cls.supported_options:
+        pytest.skip()
+
+    stream = list(parser_cls(MarkdownOptions(alerts=True)).iter_events("> [!NOTE]\n> Careful\n"))
+    _assert_balanced(stream)
+    assert any(isinstance(e, ev.Start) and e.tag == ev.Alert(kind="note") for e in stream)
+
+
+def test_math_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "math" not in parser_cls.supported_options:
+        pytest.skip()
+
+    source = "Inline $x^2$ math\n\n$$\ny = 2\n$$\n"
+    stream = list(parser_cls(MarkdownOptions(math=True)).iter_events(source))
+    _assert_balanced(stream)
+    assert any(isinstance(e, ev.Math) and not e.display and "x^2" in e.text for e in stream)
+    assert any(isinstance(e, ev.Math) and e.display and "y = 2" in e.text for e in stream)
+
+
+def test_definition_lists_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "definition_lists" not in parser_cls.supported_options:
+        pytest.skip()
+
+    stream = list(
+        parser_cls(MarkdownOptions(definition_lists=True)).iter_events("Term\n: Definition\n")
+    )
+    _assert_balanced(stream)
+    starts = [e.tag for e in stream if isinstance(e, ev.Start)]
+    assert ev.DefinitionList() in starts
+    assert ev.DefinitionTerm() in starts
+    assert ev.DefinitionDescription() in starts
+
+
+def test_iter_events_is_reusable(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter:
+        pytest.skip()
+
+    md = parser_cls()
+    first = list(md.iter_events("# One\n"))
+    second = list(md.iter_events("# Two\n"))
+    assert first != second
+    assert list(md.iter_events("# One\n")) == first

@@ -5,11 +5,12 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from mkconvert import events as ev
 from mkconvert.parsers.base import MarkdownParser
 
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from mkconvert._core import OnUnsupported
     from mkconvert.parsers.base import MarkdownOptions
@@ -30,6 +31,7 @@ class MistuneParser(MarkdownParser):
     name = "mistune"
     requires = ("mistune",)
     extra = "mistune"
+    supports_iter: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
         "strikethrough",
@@ -74,6 +76,8 @@ class MistuneParser(MarkdownParser):
         }
         names = [name for name, enabled in selected.items() if enabled]
         names += [p for p in plugins if p not in names]
+        self._plugin_names = names
+        self._ast_md: Any = None
         self._md = mistune.create_markdown(
             escape=not o.raw_html,
             hard_wrap=o.hard_breaks,
@@ -84,3 +88,134 @@ class MistuneParser(MarkdownParser):
 
     def _render(self, text: str) -> str:
         return str(self._md(text))
+
+    def _iter_events(self, text: str) -> Iterator[ev.Event]:
+        if self._ast_md is None:
+            import mistune
+            from mistune.toc import add_toc_hook
+
+            o = self.options
+            self._ast_md = mistune.create_markdown(
+                renderer=None,
+                escape=not o.raw_html,
+                hard_wrap=o.hard_breaks,
+                plugins=self._plugin_names,  # type: ignore[arg-type]
+            )
+            if o.heading_ids:
+                add_toc_hook(self._ast_md, max_level=6, heading_id=_slugify)
+        tokens = self._ast_md(text)
+        if isinstance(tokens, list):
+            for tok in tokens:
+                yield from _walk_token(tok)
+
+
+def _norm_align(value: Any) -> ev.Alignment:
+    if value in ("left", "center", "right"):
+        return value
+    return None
+
+
+def _leaf_token(tok: dict[str, Any]) -> ev.Event | None:
+    kind = tok.get("type", "")
+    attrs = tok.get("attrs") or {}
+    event: ev.Event | None = None
+    if kind == "text":
+        event = ev.Text(str(tok.get("raw", "")))
+    elif kind == "codespan":
+        event = ev.Code(str(tok.get("raw", "")))
+    elif kind == "block_code":
+        event = ev.CodeBlock(code=str(tok.get("raw", "")), info=str(attrs.get("info", "")).strip())
+    elif kind == "softbreak":
+        event = ev.SoftBreak()
+    elif kind == "linebreak":
+        event = ev.HardBreak()
+    elif kind == "thematic_break":
+        event = ev.ThematicBreak()
+    elif kind == "block_html":
+        event = ev.Html(str(tok.get("raw", "")), block=True)
+    elif kind == "inline_html":
+        event = ev.Html(str(tok.get("raw", "")), block=False)
+    elif kind == "inline_math":
+        event = ev.Math(str(tok.get("raw", "")), display=False)
+    elif kind == "block_math":
+        event = ev.Math(str(tok.get("raw", "")), display=True)
+    elif kind == "footnote_ref":
+        event = ev.FootnoteReference(label=str(tok.get("raw", attrs.get("index", ""))))
+    return event
+
+
+def _walk_token(tok: dict[str, Any]) -> Iterator[ev.Event]:
+    kind = tok.get("type", "")
+    attrs = tok.get("attrs") or {}
+    children: list[dict[str, Any]] = tok.get("children") or []
+
+    if kind == "blank_line":
+        return
+
+    if (leaf := _leaf_token(tok)) is not None:
+        yield leaf
+        return
+
+    if kind == "table_head":
+        head = ev.TableHead()
+        row = ev.TableRow()
+        yield ev.Start(head)
+        yield ev.Start(row)
+        for child in children:
+            yield from _walk_token(child)
+        yield ev.End(row)
+        yield ev.End(head)
+        return
+
+    tag: ev.Tag | None = None
+    simple_tags: dict[str, ev.Tag] = {
+        "paragraph": ev.Paragraph(),
+        "block_quote": ev.BlockQuote(),
+        "list_item": ev.ListItem(),
+        "task_list_item": ev.ListItem(),
+        "emphasis": ev.Emphasis(),
+        "strong": ev.Strong(),
+        "strikethrough": ev.Strikethrough(),
+        "table_body": ev.TableBody(),
+        "table_row": ev.TableRow(),
+        "def_list": ev.DefinitionList(),
+        "def_list_head": ev.DefinitionTerm(),
+        "def_list_item": ev.DefinitionDescription(),
+    }
+    if kind in simple_tags:
+        tag = simple_tags[kind]
+    elif kind == "heading":
+        raw_id = attrs.get("id")
+        tag = ev.Heading(level=int(attrs["level"]), id=str(raw_id) if raw_id is not None else None)
+    elif kind == "list":
+        tag = ev.List(ordered=bool(attrs.get("ordered", False)), start=int(attrs.get("start", 1)))
+    elif kind == "link":
+        tag = ev.Link(url=str(attrs.get("url", "")), title=str(attrs.get("title") or ""))
+    elif kind == "image":
+        tag = ev.Image(url=str(attrs.get("url", "")), title=str(attrs.get("title") or ""))
+    elif kind == "table":
+        aligns: tuple[ev.Alignment, ...] = ()
+        for child in children:
+            if child.get("type") == "table_head":
+                aligns = tuple(
+                    _norm_align((c.get("attrs") or {}).get("align"))
+                    for c in (child.get("children") or [])
+                )
+                break
+        tag = ev.Table(alignments=aligns)
+    elif kind == "table_cell":
+        tag = ev.TableCell(
+            header=bool(attrs.get("head", False)),
+            align=_norm_align(attrs.get("align")),
+        )
+    elif kind == "footnote_item":
+        tag = ev.FootnoteDefinition(label=str(attrs.get("key", attrs.get("index", ""))))
+
+    if tag is not None:
+        yield ev.Start(tag)
+    if kind == "task_list_item":
+        yield ev.TaskListMarker(bool(attrs.get("checked", False)))
+    for child in children:
+        yield from _walk_token(child)
+    if tag is not None:
+        yield ev.End(tag)

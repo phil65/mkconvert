@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import Any, ClassVar, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from mkconvert._core import Backend, Options
 from mkconvert.utils import split_front_matter
+
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from mkconvert.events import Event
 
 
 class MarkdownOptions(Options):
@@ -72,6 +78,8 @@ class MarkdownParser(Backend[MarkdownOptions]):
     """
 
     options_class: ClassVar[type[MarkdownOptions]] = MarkdownOptions
+    supports_iter: ClassVar[bool] = False
+    """Whether this parser implements `iter_events`."""
 
     def convert(self, text: str) -> str:
         """Convert Markdown `text` to HTML."""
@@ -79,6 +87,27 @@ class MarkdownParser(Backend[MarkdownOptions]):
             _, text = split_front_matter(text)
         return self._render(text)
 
+    def iter_events(self, text: str) -> Iterator[Event]:
+        """Yield parsed Markdown events for `text`.
+
+        Only supported by parsers with `supports_iter = True` (`pyromark`,
+        `markdown-it-pyrs`, `mistune`, `marko`, `python-markdown`).
+
+        Raises:
+            NotImplementedError: This parser does not expose an event/AST API.
+        """
+        if not self.supports_iter:
+            msg = f"{self.name!r} does not support iter_events()"
+            raise NotImplementedError(msg)
+        if self.options.front_matter:
+            _, text = split_front_matter(text)
+        return self._iter_events(text)
+
     @abstractmethod
     def _render(self, text: str) -> str:
         """Render Markdown to HTML with the wrapped library."""
+
+    def _iter_events(self, text: str) -> Iterator[Event]:
+        """Yield normalized `Event` items from the wrapped library."""
+        msg = f"{self.name!r} does not support iter_events()"
+        raise NotImplementedError(msg)

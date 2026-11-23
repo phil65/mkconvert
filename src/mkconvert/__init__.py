@@ -28,6 +28,7 @@ from mkconvert.parsers import (
     MarkdownParser,
     MarkoParser,
     MistuneParser,
+    MordantParser,
     PyromarkParser,
     PythonMarkdownParser,
 )
@@ -37,11 +38,13 @@ from mkconvert.converters import (
     HtmlToMarkdownOptions,
     MarkdownifyConverter,
 )
+from mkconvert import events
 from mkconvert.api import (
     get_converter,
     get_converter_class,
     get_parser,
     get_parser_class,
+    iter_events,
     list_converters,
     list_parsers,
     register_converter,
@@ -49,11 +52,13 @@ from mkconvert.api import (
     to_html,
     to_markdown,
 )
+from mkconvert.events import Event, Tag
 from mkconvert.utils import extract_title, sanitize, split_front_matter
 
 __all__ = [
     "CmarkgfmParser",
     "ComrakParser",
+    "Event",
     "HtmdConverter",
     "HtmlToMarkdownConverter",
     "HtmlToMarkdownOptions",
@@ -65,17 +70,21 @@ __all__ = [
     "MarkoParser",
     "MissingDependencyError",
     "MistuneParser",
+    "MordantParser",
     "OnUnsupported",
     "PyromarkParser",
     "PythonMarkdownParser",
+    "Tag",
     "UnsupportedOptionError",
     "UnsupportedOptionWarning",
     "__version__",
+    "events",
     "extract_title",
     "get_converter",
     "get_converter_class",
     "get_parser",
     "get_parser_class",
+    "iter_events",
     "list_converters",
     "list_parsers",
     "register_converter",

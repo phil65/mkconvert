@@ -16,7 +16,10 @@ backend; each backend adds its own keyword-only options. Every backend is an opt
   `unsupported()`, option check with `on_unsupported` = warn/raise/ignore), `Registry`, errors
   (`MissingDependencyError`, `UnsupportedOptionError`, `UnsupportedOptionWarning`).
 - `src/mkconvert/parsers/base.py`: `MarkdownOptions` (defaults = plain CommonMark, raw HTML on)
-  and `MarkdownParser` (`convert()` strips front matter generically, then calls `_render()`).
+  and `MarkdownParser` (`convert()` strips front matter generically, then calls `_render()`;
+  `iter_events()` does the same for `_iter_events()` when `supports_iter = True`).
+- `src/mkconvert/events.py`: frozen dataclass `Event` / `Tag` types (`Start`, `End`, `Text`,
+  `Code`, `CodeBlock`, etc.) yielded by `iter_events()`.
 - `src/mkconvert/parsers/<backend>.py`: one `MarkdownParser` subclass per backend. It maps the
   common options onto the library once in `__init__`; `supported_options` lists the common
   options it can set to a non-default value. `parsers/__init__.py` holds the registry; its
@@ -74,4 +77,11 @@ across Linux/macOS/Windows with `uv sync --all-extras --no-group docs`.
 - `comrak>=0.0.15` is required: heading ids are set via `header_id_prefix` (string prefix).
 - pyromark cannot escape raw HTML, autolink or add heading ids; markdown-it-pyrs has no
   `disable()`, so the parser starts from the `zero` preset and enables CommonMark rules.
+- `mordant` (0.11.0): ships `cp311-abi3` wheels (works on 3.14+). Revisit when upgraded:
+  - `supports_iter` is `False` because leaf `Node` objects (`Text`, `CodeSpan`, `HtmlBlock`,
+    `RawHtml`, `Math`) return `""` for `.text` (only container nodes populate `.text`).
+  - `smart_punctuation` is omitted because `ParseOptions(smart=True)` leaves `"quoted"` as
+    `&quot;quoted&quot;` instead of curly quotes.
+  - `mordant/__init__.pyi` omits `GfmFeature` enum members and `GfmOptions.none()`, so
+    `parsers/mordant.py` uses targeted `# ty: ignore[missing-attribute]`.
 - `schemez` is an intentionally kept (unused) dependency; deptry ignores it.

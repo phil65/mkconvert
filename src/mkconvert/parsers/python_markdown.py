@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
+import html
+import re
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
+from mkconvert import events as ev
 from mkconvert.parsers.base import MarkdownParser
 
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterator, Mapping, Sequence
+    import xml.etree.ElementTree as ET
 
     from markdown import Extension
 
     from mkconvert._core import OnUnsupported
     from mkconvert.parsers.base import MarkdownOptions
+
+
+_HEADING_RE = re.compile(r"^h([1-6])$")
+_CODE_BLOCK_RE = re.compile(
+    r'^<pre><code(?:\s+class="([^"]*)")?>(.*)</code></pre>\s*$',
+    re.DOTALL,
+)
+_CHECKBOX_RE = re.compile(r'^<input\b[^>]*type=["\']checkbox["\'][^>]*>$', re.IGNORECASE)
+_TEXT_ALIGN_RE = re.compile(r"text-align\s*:\s*(left|center|right)", re.IGNORECASE)
 
 
 class PythonMarkdownParser(MarkdownParser):
@@ -26,6 +39,7 @@ class PythonMarkdownParser(MarkdownParser):
     name = "python-markdown"
     requires = ("markdown", "pymdownx")
     extra = "markdown"
+    supports_iter: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
         "strikethrough",
@@ -93,3 +107,209 @@ class PythonMarkdownParser(MarkdownParser):
 
     def _render(self, text: str) -> str:
         return self._md.reset().convert(text)
+
+    def _iter_events(self, text: str) -> Iterator[ev.Event]:
+        from markdown import util
+
+        md = self._md.reset()
+        lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        for prep in md.preprocessors:
+            lines = prep.run(lines)
+        root = md.parser.parseDocument(lines).getroot()
+        if root is None:
+            return
+        for tp in md.treeprocessors:
+            new_root = tp.run(root)
+            if new_root is not None:
+                root = new_root
+        placeholder_re = util.HTML_PLACEHOLDER_RE
+        stash: list[Any] = md.htmlStash.rawHtmlBlocks
+        for child in root:
+            yield from _walk_et(child, stash=stash, placeholder_re=placeholder_re)
+
+
+def _norm_align(el: ET.Element) -> ev.Alignment:
+    align = el.get("align", "").lower()
+    if align in ("left", "center", "right"):
+        return align  # type: ignore[return-value]
+    if m := _TEXT_ALIGN_RE.search(el.get("style", "")):
+        val = m.group(1).lower()
+        if val in ("left", "center", "right"):
+            return val  # type: ignore[return-value]
+    return None
+
+
+def _emit_stash(raw: Any, *, block: bool) -> ev.Event:
+    text = str(raw)
+    if m := _CODE_BLOCK_RE.match(text.strip()):
+        cls = m.group(1) or ""
+        info = ""
+        for part in cls.split():
+            if part.startswith("language-"):
+                info = part.removeprefix("language-")
+                break
+        return ev.CodeBlock(code=html.unescape(m.group(2)), info=info)
+    if _CHECKBOX_RE.match(text.strip()):
+        return ev.TaskListMarker(checked="checked" in text.lower())
+    return ev.Html(text, block=block)
+
+
+def _emit_text(
+    text: str | None,
+    *,
+    stash: list[str],
+    placeholder_re: re.Pattern[str],
+    block: bool = False,
+) -> Iterator[ev.Event]:
+    if not text:
+        return
+    pos = 0
+    for m in placeholder_re.finditer(text):
+        before = text[pos : m.start()]
+        if before:
+            yield ev.Text(before)
+        idx = int(m.group(1))
+        if 0 <= idx < len(stash):
+            yield _emit_stash(stash[idx], block=block)
+        pos = m.end()
+    after = text[pos:]
+    if after:
+        yield ev.Text(after)
+
+
+def _leaf_et(
+    el: ET.Element,
+    *,
+    stash: list[str],
+    placeholder_re: re.Pattern[str],
+) -> ev.Event | None:
+    tag_name = el.tag
+    cls = el.get("class", "")
+    event: ev.Event | None = None
+    if tag_name in ("span", "div") and "arithmatex" in cls.split():
+        raw = "".join(el.itertext())
+        display = tag_name == "div" or raw.startswith(r"\[")
+        body = raw.strip()
+        if (body.startswith(r"\(") and body.endswith(r"\)")) or (
+            body.startswith(r"\[") and body.endswith(r"\]")
+        ):
+            body = body[2:-2]
+        event = ev.Math(body, display=display)
+    elif tag_name == "sup" and el.get("id", "").startswith("fnref:"):
+        link = el.find("a")
+        label = (link.text if link is not None and link.text else el.get("id", "")[6:]) or ""
+        event = ev.FootnoteReference(label=label)
+    elif tag_name == "br":
+        event = ev.HardBreak()
+    elif tag_name == "hr":
+        event = ev.ThematicBreak()
+    elif tag_name == "pre":
+        code_el = el.find("code")
+        if code_el is not None:
+            info = ""
+            for part in code_el.get("class", "").split():
+                if part.startswith("language-"):
+                    info = part.removeprefix("language-")
+                    break
+            event = ev.CodeBlock(code="".join(code_el.itertext()), info=info)
+        else:
+            event = ev.CodeBlock(code="".join(el.itertext()))
+    elif tag_name == "code":
+        event = ev.Code("".join(el.itertext()))
+    elif (
+        tag_name == "p"
+        and len(el) == 0
+        and el.text
+        and (m := placeholder_re.fullmatch(el.text.strip()))
+    ):
+        idx = int(m.group(1))
+        if 0 <= idx < len(stash):
+            event = _emit_stash(stash[idx], block=True)
+    return event
+
+
+def _walk_et(
+    el: ET.Element,
+    *,
+    stash: list[str],
+    placeholder_re: re.Pattern[str],
+) -> Iterator[ev.Event]:
+    tag_name = el.tag
+    cls = el.get("class", "")
+
+    if tag_name == "a" and "footnote-backref" in cls.split():
+        return
+
+    if tag_name == "div" and "footnote" in cls.split():
+        for li in el.findall(".//ol/li"):
+            fn_id = li.get("id", "")
+            label = fn_id.removeprefix("fn:") if fn_id.startswith("fn:") else fn_id
+            fn_tag = ev.FootnoteDefinition(label=label)
+            yield ev.Start(fn_tag)
+            yield from _emit_text(li.text, stash=stash, placeholder_re=placeholder_re)
+            for child in li:
+                yield from _walk_et(child, stash=stash, placeholder_re=placeholder_re)
+                yield from _emit_text(child.tail, stash=stash, placeholder_re=placeholder_re)
+            yield ev.End(fn_tag)
+        return
+
+    if (leaf := _leaf_et(el, stash=stash, placeholder_re=placeholder_re)) is not None:
+        yield leaf
+        return
+
+    if tag_name == "img":
+        img = ev.Image(url=el.get("src", ""), title=el.get("title", ""))
+        yield ev.Start(img)
+        if alt := el.get("alt", ""):
+            yield ev.Text(alt)
+        yield ev.End(img)
+        return
+
+    tag: ev.Tag | None = None
+    if hm := _HEADING_RE.match(tag_name):
+        tag = ev.Heading(level=int(hm.group(1)), id=el.get("id"))
+    elif tag_name == "p":
+        tag = ev.Paragraph()
+    elif tag_name == "blockquote":
+        tag = ev.BlockQuote()
+    elif tag_name == "ul":
+        tag = ev.List(ordered=False)
+    elif tag_name == "ol":
+        tag = ev.List(ordered=True, start=int(el.get("start", "1")))
+    elif tag_name == "li":
+        tag = ev.ListItem()
+    elif tag_name == "em":
+        tag = ev.Emphasis()
+    elif tag_name == "strong":
+        tag = ev.Strong()
+    elif tag_name in ("del", "s"):
+        tag = ev.Strikethrough()
+    elif tag_name == "a":
+        tag = ev.Link(url=el.get("href", ""), title=el.get("title", ""))
+    elif tag_name == "table":
+        first_row = el.find(".//tr")
+        aligns = tuple(_norm_align(c) for c in first_row) if first_row is not None else ()
+        tag = ev.Table(alignments=aligns)
+    elif tag_name == "thead":
+        tag = ev.TableHead()
+    elif tag_name == "tbody":
+        tag = ev.TableBody()
+    elif tag_name == "tr":
+        tag = ev.TableRow()
+    elif tag_name in ("th", "td"):
+        tag = ev.TableCell(header=tag_name == "th", align=_norm_align(el))
+    elif tag_name == "dl":
+        tag = ev.DefinitionList()
+    elif tag_name == "dt":
+        tag = ev.DefinitionTerm()
+    elif tag_name == "dd":
+        tag = ev.DefinitionDescription()
+
+    if tag is not None:
+        yield ev.Start(tag)
+    yield from _emit_text(el.text, stash=stash, placeholder_re=placeholder_re)
+    for child in el:
+        yield from _walk_et(child, stash=stash, placeholder_re=placeholder_re)
+        yield from _emit_text(child.tail, stash=stash, placeholder_re=placeholder_re)
+    if tag is not None:
+        yield ev.End(tag)
