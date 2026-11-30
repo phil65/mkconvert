@@ -1,7 +1,5 @@
 """Parser using [mordant](https://github.com/opticsWolf/mordant) (Rust, CommonMark + GFM)."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, ClassVar, Literal
 
 from mkconvert.parsers.base import MarkdownParser

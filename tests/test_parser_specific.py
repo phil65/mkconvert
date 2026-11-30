@@ -1,10 +1,11 @@
 """Parser-specific options."""
 
-from __future__ import annotations
+from concurrent.futures import ThreadPoolExecutor
+import contextlib
 
 import pytest
 
-from mkconvert import MarkdownOptions, to_html
+from mkconvert import MarkdownOptions, get_parser, to_html
 
 
 def _need(module: str) -> None:
@@ -38,15 +39,56 @@ def test_pyromark_heading_attributes() -> None:
     assert "{#custom}" in to_html("# Title {#custom}\n", parser="pyromark")
 
 
+def test_markdown_it_pyrs_is_deprecated() -> None:
+    from mkconvert import MarkdownItPyrsParser, MissingDependencyError
+
+    # Not installable on Python >= 3.13: the warning comes before the dependency check.
+    with (
+        pytest.warns(DeprecationWarning, match=r"removed in mkconvert 3\.0.*markdown-it-py"),
+        contextlib.suppress(MissingDependencyError),
+    ):
+        MarkdownItPyrsParser()
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 def test_markdown_it_pyrs_xhtml() -> None:
     _need("markdown_it_pyrs")
     assert "<hr />" in to_html("---\n", parser="markdown-it-pyrs")
     assert "<hr>" in to_html("---\n", parser="markdown-it-pyrs", xhtml=False)
 
 
+def test_markdown_it_py_specific() -> None:
+    _need("mdit_py_plugins")
+    from mdit_py_plugins.admon import admon_plugin
+
+    html = to_html('!!! note "Title"\n    Body\n', parser="markdown-it-py", plugins=[admon_plugin])
+    assert 'class="admonition note"' in html
+    assert "<hr />" in to_html("---\n", parser="markdown-it-py")
+    assert "<hr>" in to_html("---\n", parser="markdown-it-py", xhtml=False)
+    options = MarkdownOptions(heading_ids=True)
+    html = to_html("# A\n\n## B\n", parser="markdown-it-py", options=options, heading_levels=(2, 2))
+    assert "<h1>A</h1>" in html
+    assert 'id="b"' in html
+
+
 def test_cmarkgfm_tagfilter() -> None:
     _need("cmarkgfm")
     assert "&lt;script" in to_html("<script>x</script>\n", parser="cmarkgfm", tagfilter=True)
+
+
+def test_cmarkgfm_thread_safe_across_instances() -> None:
+    _need("cmarkgfm")
+    opts = MarkdownOptions.gfm(footnotes=True)
+    docs = [
+        f"# H{i}\n\nVisit https://x.org/{i} ~~old~~\n\n| a |\n|---|\n| {i} |\n" for i in range(16)
+    ]
+    expected = [get_parser("cmarkgfm", opts).convert(doc) for doc in docs]
+    indices = [i % len(docs) for i in range(96)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(
+            pool.map(lambda idx: get_parser("cmarkgfm", opts).convert(docs[idx]), indices)
+        )
+    assert results == [expected[idx] for idx in indices]
 
 
 def test_marko_extensions() -> None:
@@ -60,6 +102,11 @@ def test_marko_extensions() -> None:
 def test_mistune_plugins() -> None:
     _need("mistune")
     assert "<mark>hit</mark>" in to_html("==hit==", parser="mistune", plugins=["mark"])
+    from mistune.directives import Admonition, FencedDirective
+
+    directive = FencedDirective([Admonition()], markers="`:")
+    html = to_html("```{note}\nBody\n```\n", parser="mistune", plugins=[directive])
+    assert 'class="admonition note"' in html
 
 
 def test_markdown2_extras() -> None:
@@ -74,3 +121,31 @@ def test_python_markdown_extensions() -> None:
         '!!! note "Heads up"\n    Text\n', parser="python-markdown", extensions=["admonition"]
     )
     assert 'class="admonition note"' in html
+
+
+def test_python_markdown_extension_configs_merge() -> None:
+    _need("markdown")
+    _need("pymdownx")
+    html = to_html(
+        "~~del~~ ~sub~\n",
+        parser="python-markdown",
+        options=MarkdownOptions(strikethrough=True),
+        extension_configs={"pymdownx.tilde": {"delete": True}},
+    )
+    assert "<del>del</del>" in html
+    assert "<sub>" not in html
+    override = to_html(
+        "~~del~~ ~sub~\n",
+        parser="python-markdown",
+        options=MarkdownOptions(strikethrough=True),
+        extension_configs={"pymdownx.tilde": {"subscript": True}},
+    )
+    assert "<sub>sub</sub>" in override
+    math_html = to_html(
+        "Inline $x^2$ math\n",
+        parser="python-markdown",
+        options=MarkdownOptions(math=True),
+        extension_configs={"pymdownx.arithmatex": {"preview": False}},
+    )
+    assert r"\(x^2\)" in math_html
+    assert "<script" not in math_html

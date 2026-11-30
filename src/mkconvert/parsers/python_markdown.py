@@ -1,9 +1,8 @@
 """Parser using [Python-Markdown](https://python-markdown.github.io/) (pure Python)."""
 
-from __future__ import annotations
-
 import html
 import re
+import threading
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from mkconvert import events as ev
@@ -97,18 +96,29 @@ class PythonMarkdownParser(MarkdownParser):
             "pymdownx.tilde": {"subscript": False},
             "pymdownx.arithmatex": {"generic": True},
         }
-        configs.update(extension_configs or {})
+        for name, cfg in (extension_configs or {}).items():
+            configs[name] = {**configs.get(name, {}), **cfg}
         self._md = markdown.Markdown(
             extensions=exts, extension_configs=configs, output_format=output_format
         )
         if not o.raw_html:
             self._md.preprocessors.deregister("html_block")
             self._md.inlinePatterns.deregister("html")
+        self._lock = threading.Lock()
 
     def _render(self, text: str) -> str:
-        return self._md.reset().convert(text)
+        with self._lock:
+            return self._md.reset().convert(text)
 
     def _iter_events(self, text: str) -> Iterator[ev.Event]:
+        # The Markdown object keeps per-document state (see `_render`), which the walk
+        # reads (`htmlStash`): collect the events under the lock, then yield them, so a
+        # consumer may call convert() while iterating without deadlocking.
+        with self._lock:
+            events = list(self._collect_events(text))
+        yield from events
+
+    def _collect_events(self, text: str) -> Iterator[ev.Event]:
         from markdown import util
 
         md = self._md.reset()

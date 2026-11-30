@@ -1,7 +1,5 @@
 """Small helpers around conversion: front matter, title extraction, sanitizing."""
 
-from __future__ import annotations
-
 from html.parser import HTMLParser
 import re
 from typing import TYPE_CHECKING, Any
@@ -32,23 +30,25 @@ def split_front_matter(text: str) -> tuple[str | None, str]:
 class _TitleParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
-        self.depth = 0
+        self.in_h1 = False
         self.parts: list[str] = []
         self.done = False
 
     def handle_starttag(self, tag: str, attrs: Any) -> None:
         if self.done:
             return
-        if tag == "h1" or self.depth:
-            self.depth += 1
+        if tag == "h1":
+            self.in_h1 = True
+        elif self.in_h1 and tag == "br":
+            self.parts.append(" ")
 
     def handle_endtag(self, tag: str) -> None:
-        if self.depth:
-            self.depth -= 1
-            self.done = self.depth == 0
+        if self.in_h1 and tag == "h1":
+            self.in_h1 = False
+            self.done = True
 
     def handle_data(self, data: str) -> None:
-        if self.depth and not self.done:
+        if self.in_h1:
             self.parts.append(data)
 
 
@@ -61,7 +61,7 @@ def extract_title(html: str) -> str | None:
     parser = _TitleParser()
     parser.feed(html)
     parser.close()
-    if not parser.done and not parser.depth:
+    if not parser.done and not parser.in_h1:
         return None
     return " ".join("".join(parser.parts).split())
 
@@ -91,9 +91,10 @@ def sanitize(
         raise MissingDependencyError(msg) from e
 
     if extra_attributes:
-        attributes = {
-            k: set(v) for k, v in nh3_options.get("attributes", nh3.ALLOWED_ATTRIBUTES).items()
-        }
+        base_attributes = nh3_options.get("attributes")
+        if base_attributes is None:
+            base_attributes = nh3.ALLOWED_ATTRIBUTES
+        attributes = {k: set(v) for k, v in base_attributes.items()}
         for tag, names in extra_attributes.items():
             attributes[tag] = attributes.get(tag, set()) | set(names)
         nh3_options["attributes"] = attributes

@@ -1,7 +1,5 @@
 """Front matter, title extraction and sanitizing."""
 
-from __future__ import annotations
-
 import pytest
 
 from mkconvert import extract_title, sanitize, split_front_matter
@@ -21,6 +19,19 @@ from mkconvert import extract_title, sanitize, split_front_matter
     ],
 )
 def test_extract_title(html: str, title: str | None) -> None:
+    assert extract_title(html) == title
+
+
+@pytest.mark.parametrize(
+    ("html", "title"),
+    [
+        ('<h1><img src="logo.png" alt="logo"> Title</h1><p>Body</p>', "Title"),
+        ("<h1>Hello<br>World</h1><p>Body</p>", "Hello World"),
+        ("<h1>Title<wbr>More</h1><p>Body</p>", "TitleMore"),
+        ("<h1><span>Unclosed</h1><p>Body</p>", "Unclosed"),
+    ],
+)
+def test_extract_title_void_and_unclosed_nested_tags(html: str, title: str) -> None:
     assert extract_title(html) == title
 
 
@@ -47,3 +58,14 @@ def test_sanitize() -> None:
     assert 'id="t"' not in clean
     assert 'id="t"' in sanitize(html, extra_attributes={"*": {"id"}})
     assert sanitize("<b>x</b><i>y</i>", tags={"b"}) == "<b>x</b>y"
+
+
+def test_sanitize_extra_attributes_with_none_attributes() -> None:
+    pytest.importorskip("nh3")
+    html = '<h1 id="t">T</h1><a href="https://example.org">l</a>'
+    clean = sanitize(html, attributes=None, extra_attributes={"*": {"id"}})
+    assert 'id="t"' in clean
+    assert 'href="https://example.org"' in clean
+    strict = sanitize(html, attributes={}, extra_attributes={"*": {"id"}})
+    assert 'id="t"' in strict
+    assert "href=" not in strict

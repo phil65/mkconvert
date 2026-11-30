@@ -1,7 +1,5 @@
 """Registry, lookup and missing-dependency errors."""
 
-from __future__ import annotations
-
 from typing import ClassVar
 
 import pytest
@@ -28,6 +26,7 @@ def test_list_parsers() -> None:
         "pyromark",
         "markdown-it-pyrs",
         "mordant",
+        "markdown-it-py",
         "cmarkgfm",
         "mistune",
         "marko",

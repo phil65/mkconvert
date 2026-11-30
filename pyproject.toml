@@ -2,10 +2,10 @@
 
 [project]
 name = "mkconvert"
-version = "2.0.0"
+version = "2.1.0"
 description = "One API for Python and Rust Markdown parsers with common options, plus HTML-to-Markdown conversion"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
@@ -29,7 +29,6 @@ classifiers = [
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Topic :: Documentation",
   "Topic :: Software Development :: Libraries :: Python Modules",
@@ -52,17 +51,19 @@ Source = "https://github.com/phil65/mkconvert"
 
 [project.optional-dependencies]
 cmarkgfm = ["cmarkgfm"]
-comrak = ["comrak>=0.0.15; python_version < '3.14'"]
+comrak = ["comrak>=0.0.16"]
 htmd-py = ["htmd-py>=0.1.2"]
 markdown = ["markdown", "pymdown-extensions>=10.12"]
-markdown_it_pyrs = ["markdown_it_pyrs; python_version < '3.14'"]  # segfaults on 3.14 (0.4.0)
+markdown-it-py = ["markdown-it-py>=4.1", "mdit-py-plugins>=0.5"]
+# Deprecated: remove in 3.0 (unmaintained upstream, 0.4.0 has no wheels for 3.13+, segfaults on 3.14+)
+markdown_it_pyrs = ["markdown_it_pyrs; python_version < '3.14'"]
 markdown2 = ["markdown2"]
 markdownify = ["markdownify>=1"]
 marko = ["marko>=2.1"]
 mistune = ["mistune>=3"]
 mordant = ["mordant>=0.11"]
 nh3 = ["nh3"]
-pyromark = ["pyromark>=0.10; python_version < '3.14'"]
+pyromark = ["pyromark>=0.10.6"]
 
 [dependency-groups]
 dev = [
@@ -75,15 +76,15 @@ dev = [
 ]
 benchmark = ["pyinstrument"]
 docs = [
-  "mkdocs-mknodes>=2.1.0",
   "mkdocstrings[python]",
+  "mknodes>=4.0.0",
   # Only add below (Copier)
 ]
 lint = [
   # Pinned on purpose: CI, pre-commit and editors all run exactly these versions.
   # Bump them here (template) and roll out via `copier update`.
   "ruff==0.17.6",
-  "ty==0.0.107",
+  "ty==0.0.110",
   # Only add below (Copier)
 ]
 
@@ -119,7 +120,7 @@ docstring-style = "google"
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
-pythonVersion = "3.13"
+pythonVersion = "3.14"
 pythonPlatform = "All"
 typeCheckingMode = "basic"
 deprecateTypingAliases = true
@@ -145,10 +146,9 @@ testpaths = ["tests/"]
 [tool.ruff]
 line-length = 100
 extend-exclude = ["docs"]
-target-version = "py313"
+target-version = "py314"
 
 [tool.ruff.lint]
-future-annotations = true
 select = [
   "A",  # Flake8-builtins
   # "ANN",  # Flake8-Annotations
@@ -168,7 +168,6 @@ select = [
   # "ERA",  #  Eradicate
   "EXE",  # flake8-executable
   "F",  # PyFlakes
-  "FA",  # flake8-future-annotations
   # "FBT",  # flake8-boolean-trap
   # "FIX",  # flake8-fixme
   "FLY",  # flynt
@@ -253,6 +252,9 @@ ignore = [
 [tool.ruff.lint.flake8-quotes]
 docstring-quotes = "double"
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"__future__.annotations" = { msg = "Not needed on Python 3.14 (PEP 649)." }
+
 [tool.ruff.lint.flake8-type-checking]
 runtime-evaluated-base-classes = [
   "pydantic.BaseModel",
@@ -287,7 +289,7 @@ max-complexity = 15
 preview = true
 
 [tool.ty.environment]
-python-version = "3.13"
+python-version = "3.14"
 python-platform = "all"
 
 [tool.ty.src]
@@ -297,8 +299,8 @@ include = ["src"]
 [tool.ty.analysis]
 # Optional dependencies that are not always installed, e.g. "numpy", "numpy.**".
 # Unresolved imports are errors otherwise, so broken imports are caught.
-# comrak, pyromark and markdown_it_pyrs extras are not installed on Python 3.14+.
-allowed-unresolved-imports = ["comrak", "pyromark", "pyromark.**", "markdown_it_pyrs", "markdown_it_pyrs.**"]
+# The markdown_it_pyrs extra is not installed on Python 3.14+ (0.4.0 segfaults there).
+allowed-unresolved-imports = ["markdown_it_pyrs", "markdown_it_pyrs.**"]
 
 [tool.ty.rules]
 # Narrowing an overridden class attribute (e.g. pydantic discriminators,
@@ -306,7 +308,7 @@ allowed-unresolved-imports = ["comrak", "pyromark", "pyromark.**", "markdown_it_
 incompatible-mutable-override = "ignore"
 
 [[tool.ty.overrides]]
-# The comrak sdist (used where no wheel exists, e.g. Windows + Python 3.13)
+# The comrak sdist (used where no wheel exists, e.g. exotic platforms)
 # ships without type stubs, so its members are unknown there.
 include = ["src/mkconvert/parsers/comrak.py"]
 rules = { missing-attribute = "ignore" }

@@ -1,7 +1,5 @@
 """Common event stream types for iterating over parsed Markdown documents."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import Literal
 

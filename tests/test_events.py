@@ -1,7 +1,5 @@
 """Tests for the shared event iterator API (`iter_events`)."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 import pytest
@@ -31,7 +29,8 @@ def _collect_text(stream: list[ev.Event]) -> str:
 
 def test_list_parsers_supports_iter() -> None:
     names = list_parsers(supports_iter=True)
-    assert names == ["pyromark", "markdown-it-pyrs", "mistune", "marko", "python-markdown"]
+    # Registry order: the deprecated markdown-it-pyrs comes last.
+    assert names == ["pyromark", "mistune", "marko", "python-markdown", "markdown-it-pyrs"]
 
 
 def test_top_level_iter_events_auto_selects_iterable_parser() -> None:

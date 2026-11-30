@@ -1,8 +1,7 @@
 """Parser using [Marko](https://github.com/frostming/marko) (pure Python, CommonMark)."""
 
-from __future__ import annotations
-
 import html
+import threading
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from mkconvert import events as ev
@@ -106,12 +105,17 @@ class MarkoParser(MarkdownParser):
             exts.append(MarkoExtension(renderer_mixins=mixins))
         exts.extend(extensions)
         self._md = marko.Markdown(extensions=exts)
+        self._lock = threading.Lock()
 
     def _render(self, text: str) -> str:
-        return self._md.convert(text)
+        with self._lock:
+            return self._md.convert(text)
 
     def _iter_events(self, text: str) -> Iterator[ev.Event]:
-        doc = self._md.parse(text)
+        # Parsing uses the shared Markdown object (see `_render`); the parsed tree is
+        # independent of it, so only the parse needs the lock.
+        with self._lock:
+            doc = self._md.parse(text)
         yield from _walk_element(doc, hard_breaks=self.options.hard_breaks)
 
 

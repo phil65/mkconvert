@@ -3,7 +3,8 @@
 ## Overview
 
 `mkconvert` is one API over many Markdown -> HTML parsers (Rust: comrak, pyromark,
-markdown-it-pyrs; C: cmarkgfm; Python: mistune, marko, markdown2, Python-Markdown) and two
+markdown-it-pyrs (deprecated); C: cmarkgfm; Python: mistune, markdown-it-py, marko, markdown2,
+Python-Markdown) and two
 HTML -> Markdown converters (htmd, markdownify). A common, typed option model maps onto every
 backend; each backend adds its own keyword-only options. Every backend is an optional extra.
 
@@ -31,6 +32,8 @@ backend; each backend adds its own keyword-only options. Every backend is an opt
 - `src/mkconvert/utils.py`: `split_front_matter`, `extract_title` (stdlib `HTMLParser`),
   `sanitize` (nh3).
 - `benchmark/bench.py` + `benchmark/cases/*.txt`: parser speed comparison (not shipped).
+- `benchmark/bench_parsers.py`: speed + fidelity per Markdown dialect on a documentation
+  corpus (mknodes manual per flavour) and synthetic stress docs; results in `docs/parsers.md`.
 
 ## Where to look
 
@@ -45,7 +48,7 @@ backend; each backend adds its own keyword-only options. Every backend is an opt
 ## Commands
 
 ```bash
-uv sync --all-extras                 # setup (Python 3.13: all extras resolve)
+uv sync --all-extras                 # setup
 uv run pytest                        # tests
 uv run ruff check . && uv run ruff format --check .
 uv run ty check                      # type check (src only); warnings fail too
@@ -55,12 +58,12 @@ uvx duty lint                        # ruff fix + format + ty (tasks in duties.p
 uv build
 ```
 
-CI (`build.yml`) runs ruff, ty and pytest on Python 3.13, 3.14 and 3.15 (3.15 is `continue-on-error`)
+CI (`build.yml`) runs ruff, ty and pytest on Python 3.14, 3.15 and 3.16 (3.16 is `continue-on-error`)
 across Linux/macOS/Windows with `uv sync --all-extras --no-group docs`.
 
 ## Conventions
 
-- `from __future__ import annotations` everywhere; ruff line length 100, Google docstrings.
+- No `from __future__ import annotations` (PEP 649; banned via ruff TID251); ruff line length 100, Google docstrings.
 - Optional libraries are imported inside methods, never at module level of anything imported by
   `mkconvert/__init__.py`. Availability flags use `importlib.util.find_spec(...)`.
 - Tests for optional backends must skip (fixtures in `conftest.py` or `pytest.importorskip`).
@@ -72,8 +75,13 @@ across Linux/macOS/Windows with `uv sync --all-extras --no-group docs`.
 - Copier-managed project (`.copier-answers.yml`, template `copier-phil65`). Don't hand-edit
   template-owned files/sections; add dependencies below the `# Only add below (Copier)` markers.
   ruff/ty versions are pinned in the `lint` group by the template, don't bump them here.
-- `comrak`, `pyromark` and `markdown_it_pyrs` (0.4.0 segfaults on 3.14) extras are limited to
-  `python_version < '3.14'`; on 3.14 they are absent (ty is told via `[tool.ty.analysis] allowed-unresolved-imports`).
+- `markdown_it_pyrs` is deprecated (remove in 3.0): 0.4.0 is unmaintained, has wheels only up
+  to cp312 and segfaults when built for 3.14+, so its extra is limited to
+  `python_version < '3.14'` (ty is told via `[tool.ty.analysis] allowed-unresolved-imports`).
+  The parser warns (`DeprecationWarning`) and comes last in the registry.
+- comrak >= 0.0.16 and pyromark >= 0.10.6 have wheels for 3.14 and 3.15 (incl. free-threaded).
+- markdown-it-py needs >= 4.1 (built-in task lists / alerts); autolinks, footnotes, heading
+  ids, math and definition lists come from mdit-py-plugins.
 - `comrak>=0.0.15` is required: heading ids are set via `header_id_prefix` (string prefix).
 - pyromark cannot escape raw HTML, autolink or add heading ids; markdown-it-pyrs has no
   `disable()`, so the parser starts from the `zero` preset and enables CommonMark rules.
