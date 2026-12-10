@@ -72,6 +72,7 @@ dev = [
   "pyreadline3",
   "pytest",
   "pytest-cov",
+  "pytest-xdist",  # CI runs the tests in parallel (-n auto)
   # Only add below (Copier)
 ]
 benchmark = ["pyinstrument"]
