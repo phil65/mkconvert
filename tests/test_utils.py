@@ -69,3 +69,9 @@ def test_sanitize_extra_attributes_with_none_attributes() -> None:
     strict = sanitize(html, attributes={}, extra_attributes={"*": {"id"}})
     assert 'id="t"' in strict
     assert "href=" not in strict
+
+
+def test_split_front_matter_after_byte_order_mark() -> None:
+    # A UTF-8 file read without "utf-8-sig" starts with U+FEFF
+    assert split_front_matter("\ufeff---\ntitle: x\n---\n# Hi\n") == ("title: x\n", "# Hi\n")
+    assert split_front_matter("\ufeff# Hi\n") == (None, "\ufeff# Hi\n")

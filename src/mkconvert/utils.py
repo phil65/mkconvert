@@ -11,13 +11,16 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Set as AbstractSet
 
 
-_FRONT_MATTER = re.compile(r"\A---[ \t]*\r?\n(.*?\r?\n)??(?:---|\.\.\.)[ \t]*(?:\r?\n|\Z)", re.S)
+_FRONT_MATTER = re.compile(
+    r"\A\ufeff?---[ \t]*\r?\n(.*?\r?\n)??(?:---|\.\.\.)[ \t]*(?:\r?\n|\Z)", re.S
+)
 
 
 def split_front_matter(text: str) -> tuple[str | None, str]:
     """Split a leading `---`-delimited front matter block off `text`.
 
-    The block may end with `---` or `...`. It is returned unparsed (usually YAML).
+    The block may end with `---` or `...`. It is returned unparsed (usually YAML). A
+    byte order mark before it is dropped with it.
 
     Returns:
         `(front_matter, body)`; `front_matter` is `None` if there is none.
