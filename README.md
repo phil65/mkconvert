@@ -96,7 +96,7 @@ except that a leading `---` front matter block is dropped (`front_matter=False` 
 | `task_lists` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `footnotes` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `heading_ids` | ✓ | – | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `alerts` | ✓ | ✓ | – | – | – | – | ✓ | ✓ | ✓ | – |
+| `alerts` | ✓ | ✓ | – | – | – | – | ✓ | ✓ | ✓ | ✓³ |
 | `math` | ✓ | ✓ | – | ✓ | – | ✓ | ✓ | – | – | ✓ |
 | `definition_lists` | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | – | ✓ |
 | `hard_breaks` | ✓ | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -105,6 +105,7 @@ except that a leading `---` front matter block is dropped (`front_matter=False` 
 | `front_matter` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ¹ bare `https://` URLs only, not `www.` ² raw HTML is omitted instead of escaped.
+³ as admonitions (`pymdownx.quotes` callouts: `<div class="admonition note">`).
 
 Each option is documented on `MarkdownOptions`. A parser's `supported_options` tells what it
 can do (`mkconvert.get_parser_class("pyromark").supported_options`). Setting an option the

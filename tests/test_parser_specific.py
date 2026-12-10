@@ -149,3 +149,14 @@ def test_python_markdown_extension_configs_merge() -> None:
     )
     assert r"\(x^2\)" in math_html
     assert "<script" not in math_html
+
+
+def test_python_markdown_alerts() -> None:
+    _need("markdown")
+    _need("pymdownx")
+    source = "> [!WARNING]\n> Careful\n\n> plain\n"
+    html = to_html(source, parser="python-markdown", options=MarkdownOptions(alerts=True))
+    assert '<div class="admonition warning">' in html
+    assert '<p class="admonition-title">Warning</p>' in html
+    assert "<blockquote>\n<p>plain</p>\n</blockquote>" in html
+    assert "[!WARNING]" in to_html(source, parser="python-markdown")

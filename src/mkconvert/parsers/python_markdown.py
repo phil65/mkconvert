@@ -31,8 +31,10 @@ _TEXT_ALIGN_RE = re.compile(r"text-align\s*:\s*(left|center|right)", re.IGNORECA
 class PythonMarkdownParser(MarkdownParser):
     """Python-Markdown with pymdown-extensions (not CommonMark compliant).
 
-    Fenced code blocks are always on. Strikethrough, task lists, autolinks and math
-    come from pymdown-extensions. Not supported: `alerts`.
+    Fenced code blocks are always on. Strikethrough, task lists, autolinks, alerts and
+    math come from pymdown-extensions. Alerts use `pymdownx.quotes` callouts, which
+    render as admonitions (`<div class="admonition note">`, as MkDocs themes style them)
+    and also accept Obsidian-style titles and foldable (`[!NOTE]+` / `[!NOTE]-`) callouts.
     """
 
     name = "python-markdown"
@@ -46,6 +48,7 @@ class PythonMarkdownParser(MarkdownParser):
         "task_lists",
         "footnotes",
         "heading_ids",
+        "alerts",
         "math",
         "definition_lists",
         "hard_breaks",
@@ -84,6 +87,7 @@ class PythonMarkdownParser(MarkdownParser):
             "pymdownx.tasklist": o.task_lists,
             "footnotes": o.footnotes,
             "toc": o.heading_ids,
+            "pymdownx.quotes": o.alerts,
             "pymdownx.arithmatex": o.math,
             "def_list": o.definition_lists,
             "nl2br": o.hard_breaks,
@@ -95,6 +99,7 @@ class PythonMarkdownParser(MarkdownParser):
         configs: dict[str, Any] = {
             "pymdownx.tilde": {"subscript": False},
             "pymdownx.arithmatex": {"generic": True},
+            "pymdownx.quotes": {"callouts": True},
         }
         for name, cfg in (extension_configs or {}).items():
             configs[name] = {**configs.get(name, {}), **cfg}
@@ -139,8 +144,9 @@ class PythonMarkdownParser(MarkdownParser):
                 root = new_root
         placeholder_re = util.HTML_PLACEHOLDER_RE
         stash: list[Any] = md.htmlStash.rawHtmlBlocks
+        alerts = self.options.alerts
         for child in root:
-            yield from _walk_et(child, stash=stash, placeholder_re=placeholder_re)
+            yield from _walk_et(child, stash=stash, placeholder_re=placeholder_re, alerts=alerts)
 
 
 def _norm_align(el: ET.Element) -> ev.Alignment:
@@ -252,11 +258,15 @@ def _walk_et(
     *,
     stash: list[str],
     placeholder_re: re.Pattern[str],
+    alerts: bool = False,
 ) -> Iterator[ev.Event]:
     tag_name = el.tag
     cls = el.get("class", "")
 
     if tag_name == "a" and "footnote-backref" in cls.split():
+        return
+    # pymdownx.quotes callout: the title is markup, not content (like the other parsers)
+    if alerts and "admonition-title" in cls.split():
         return
 
     if tag_name == "div" and "footnote" in cls.split():
@@ -267,7 +277,9 @@ def _walk_et(
             yield ev.Start(fn_tag)
             yield from _emit_text(li.text, stash=stash, placeholder_re=placeholder_re)
             for child in li:
-                yield from _walk_et(child, stash=stash, placeholder_re=placeholder_re)
+                yield from _walk_et(
+                    child, stash=stash, placeholder_re=placeholder_re, alerts=alerts
+                )
                 yield from _emit_text(child.tail, stash=stash, placeholder_re=placeholder_re)
             yield ev.End(fn_tag)
         return
@@ -291,6 +303,9 @@ def _walk_et(
         tag = ev.Paragraph()
     elif tag_name == "blockquote":
         tag = ev.BlockQuote()
+    elif alerts and tag_name == "div" and "admonition" in (classes := cls.split()):
+        kind = next((c for c in classes if c != "admonition"), "note")
+        tag = ev.Alert(kind=kind)
     elif tag_name == "ul":
         tag = ev.List(ordered=False)
     elif tag_name == "ol":
@@ -328,7 +343,7 @@ def _walk_et(
         yield ev.Start(tag)
     yield from _emit_text(el.text, stash=stash, placeholder_re=placeholder_re)
     for child in el:
-        yield from _walk_et(child, stash=stash, placeholder_re=placeholder_re)
+        yield from _walk_et(child, stash=stash, placeholder_re=placeholder_re, alerts=alerts)
         yield from _emit_text(child.tail, stash=stash, placeholder_re=placeholder_re)
     if tag is not None:
         yield ev.End(tag)
