@@ -26,6 +26,25 @@ class _EscapeHtmlMixin:
         return html.escape(element.children, quote=False)
 
 
+class _UniqueHeadingIdsMixin:
+    """On top of marko's `toc` extension: `-1`, `-2`, ... for repeated heading slugs."""
+
+    headings: list[tuple[int, str, str]]
+
+    def render_heading(self, element: Any) -> str:
+        rendered: str = super().render_heading(element)  # ty: ignore[missing-attribute]
+        level, slug, text = self.headings[-1]
+        used = {s for _, s, _ in self.headings[:-1]}
+        if slug not in used:
+            return rendered
+        suffix = 1
+        while f"{slug}-{suffix}" in used:
+            suffix += 1
+        unique = f"{slug}-{suffix}"
+        self.headings[-1] = (level, unique, text)
+        return rendered.replace(f'id="{slug}"', f'id="{unique}"', 1)
+
+
 class _HardBreaksMixin:
     def render_line_break(self, element: Any) -> str:
         return "<br />\n"  # soft breaks too
@@ -93,6 +112,7 @@ class MarkoParser(MarkdownParser):
             exts.append("footnote")
         if o.heading_ids:
             exts.append("toc")
+            exts.append(MarkoExtension(renderer_mixins=[_UniqueHeadingIdsMixin]))
         mixins: list[type] = [
             mixin
             for mixin, enabled in [

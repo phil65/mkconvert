@@ -19,6 +19,24 @@ def _slugify(token: dict[str, Any], index: int) -> str:
     return re.sub(r"\s+", "-", slug) or f"heading-{index + 1}"
 
 
+def _add_heading_ids(md: Any, state: Any) -> None:
+    """Before-render hook: slug ids for top-level headings, `-1`, `-2`, ... for repeats.
+
+    Replaces `mistune.toc.add_toc_hook`, which does not deduplicate the ids of a custom
+    `heading_id` function.
+    """
+    used: set[str] = set()
+    headings = [tok for tok in state.tokens if tok["type"] == "heading"]
+    for index, tok in enumerate(headings):
+        slug = base = _slugify(tok, index)
+        suffix = 0
+        while slug in used:
+            suffix += 1
+            slug = f"{base}-{suffix}"
+        used.add(slug)
+        tok["attrs"]["id"] = slug
+
+
 class MistuneParser(MarkdownParser):
     """Mistune: fast pure-Python parser (not fully CommonMark compliant).
 
@@ -62,7 +80,6 @@ class MistuneParser(MarkdownParser):
         """
         super().__init__(options, on_unsupported=on_unsupported)
         import mistune
-        from mistune.toc import add_toc_hook
 
         o = self.options
         selected = {
@@ -84,7 +101,7 @@ class MistuneParser(MarkdownParser):
             plugins=names,  # type: ignore[arg-type]
         )
         if o.heading_ids:
-            add_toc_hook(self._md, max_level=6, heading_id=_slugify)
+            self._md.before_render_hooks.append(_add_heading_ids)
 
     def _render(self, text: str) -> str:
         return str(self._md(text))
@@ -92,7 +109,6 @@ class MistuneParser(MarkdownParser):
     def _iter_events(self, text: str) -> Iterator[ev.Event]:
         if self._ast_md is None:
             import mistune
-            from mistune.toc import add_toc_hook
 
             o = self.options
             self._ast_md = mistune.create_markdown(
@@ -102,7 +118,7 @@ class MistuneParser(MarkdownParser):
                 plugins=self._plugin_names,  # type: ignore[arg-type]
             )
             if o.heading_ids:
-                add_toc_hook(self._ast_md, max_level=6, heading_id=_slugify)
+                self._ast_md.before_render_hooks.append(_add_heading_ids)
         tokens = self._ast_md(text)
         if isinstance(tokens, list):
             for tok in tokens:

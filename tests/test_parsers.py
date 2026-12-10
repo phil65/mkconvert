@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from html import unescape
+import re
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -115,3 +116,12 @@ def test_parser_is_thread_safe(parser_cls: type[MarkdownParser]) -> None:
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(lambda idx: md.convert(docs[idx]), indices))
     assert results == [expected[idx] for idx in indices]
+
+
+def test_heading_ids_are_unique(parser_cls: type[MarkdownParser]) -> None:
+    if "heading_ids" not in parser_cls.supported_options:
+        pytest.skip()
+    html = parser_cls(MarkdownOptions(heading_ids=True)).convert("# Same\n\n## Same\n\n# Same\n")
+    ids = re.findall(r'<h\d id="([^"]+)"', html)
+    assert ids[0] == "same", html
+    assert sorted(set(ids)) == sorted(ids), html
