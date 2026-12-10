@@ -94,6 +94,19 @@ def test_markdownify_specific() -> None:
     assert "+ b" in md
 
 
+def test_markdownify_pre_images_and_parser_options() -> None:
+    pytest.importorskip("markdownify")
+    pre = "<pre>\n\nx\n\n</pre>"
+    assert "```\nx\n```" in to_markdown(pre, converter="markdownify")
+    assert "```\n\n\nx\n\n\n```" in to_markdown(pre, converter="markdownify", strip_pre=None)
+    cell = '<table><tr><th>h</th></tr><tr><td><img src="a.png" alt="A"></td></tr></table>'
+    assert "![A](a.png)" not in to_markdown(cell, converter="markdownify")
+    kept = to_markdown(cell, converter="markdownify", keep_inline_images_in=["td"])
+    assert "![A](a.png)" in kept
+    md = to_markdown("<p>a</p>", converter="markdownify", bs4_options={"features": "html.parser"})
+    assert md == "a"
+
+
 def test_skip_tags_case_insensitive(converter_cls: type[HtmlToMarkdownConverter]) -> None:
     md = converter_cls(HtmlToMarkdownOptions(skip_tags=("ASIDE",))).convert(
         "<p>keep</p><aside>drop</aside>"

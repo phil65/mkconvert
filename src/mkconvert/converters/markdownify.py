@@ -6,7 +6,7 @@ from mkconvert.converters.base import HtmlToMarkdownConverter
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from mkconvert._core import OnUnsupported
     from mkconvert.converters.base import HtmlToMarkdownOptions
@@ -51,6 +51,9 @@ class MarkdownifyConverter(HtmlToMarkdownConverter):
         wrap: bool = False,
         wrap_width: int = 80,
         strip_document: Literal["strip", "lstrip", "rstrip"] | None = "strip",
+        strip_pre: Literal["strip", "strip_one"] | None = "strip",
+        keep_inline_images_in: Sequence[str] = (),
+        bs4_options: str | Mapping[str, Any] = "html.parser",
     ) -> None:
         """Create a markdownify converter.
 
@@ -74,6 +77,12 @@ class MarkdownifyConverter(HtmlToMarkdownConverter):
             wrap: Wrap paragraphs at `wrap_width`.
             wrap_width: Line width for `wrap`.
             strip_document: Strip whitespace around the result.
+            strip_pre: Strip all (`"strip"`), one (`"strip_one"`) or no (`None`) leading
+                and trailing newlines of `<pre>` blocks.
+            keep_inline_images_in: Parent tags (e.g. `["td"]`) in which images stay
+                Markdown images instead of becoming their alt text.
+            bs4_options: BeautifulSoup parser name (e.g. `"lxml"`) or keyword arguments
+                for `BeautifulSoup`.
         """
         super().__init__(options, on_unsupported=on_unsupported)
         from markdownify import MarkdownConverter
@@ -107,6 +116,10 @@ class MarkdownifyConverter(HtmlToMarkdownConverter):
             wrap=wrap,
             wrap_width=wrap_width,
             strip_document=strip_document,
+            strip_pre=strip_pre,
+            keep_inline_images_in=list(keep_inline_images_in),
+            # the stub says str; markdownify also takes a dict of BeautifulSoup kwargs
+            bs4_options=bs4_options if isinstance(bs4_options, str) else dict(bs4_options),  # ty: ignore[invalid-argument-type]
         )
 
     def convert(self, text: str) -> str:

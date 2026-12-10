@@ -161,7 +161,8 @@ Converter-specific options: htmd: `hr_style`, `link_reference_style`, `preformat
 `ul_bullet_spacing`, `ol_number_spacing`, `translation_mode`; markdownify: `bullets`,
 `strip`, `convert`, `autolinks`, `default_title`, `code_language`, `code_language_callback`,
 `escape_asterisks`, `escape_underscores`, `escape_misc`, `sub_symbol`, `sup_symbol`,
-`table_infer_header`, `wrap`, `wrap_width`, `strip_document`.
+`table_infer_header`, `wrap`, `wrap_width`, `strip_document`, `strip_pre`,
+`keep_inline_images_in`, `bs4_options`.
 
 ## Helpers
 
