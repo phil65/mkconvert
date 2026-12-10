@@ -43,7 +43,7 @@ HTML → Markdown: `htmd-py`, `markdownify`. Sanitizing: `nh3`.
 | Parser | Python 3.14 | Python 3.15 | Notes |
 |---|:-:|:-:|---|
 | comrak (≥ 0.0.16) | ✓ wheels | ✓ abi3 wheels | also free-threaded (3.14t / 3.15t) |
-| pyromark (≥ 0.10.6) | ✓ wheels | ✓ wheels | also free-threaded |
+| pyromark (≥ 0.10.9) | ✓ wheels | ✓ wheels | also free-threaded |
 | cmarkgfm | ✓ wheels | sdist (needs a C compiler) | |
 | mistune, markdown-it-py, marko, markdown2, Python-Markdown | ✓ | ✓ | pure Python |
 | markdown-it-pyrs | ✗ | ✗ | **Deprecated**, removed in 3.0: unmaintained, wheels only up to 3.12, segfaults when built for 3.14+; the extra installs nothing there |
@@ -102,7 +102,7 @@ except that a leading `---` front matter block is dropped (`front_matter=False` 
 | `hard_breaks` | ✓ | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `smart_punctuation` | ✓ | ✓ | ✓ | – | ✓ | – | ✓ | – | ✓ | ✓ |
 | `raw_html=False` | ✓ | – | ✓ | ✓² | ✓² | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `front_matter` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `front_matter` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ¹ bare `https://` URLs only, not `www.` ² raw HTML is omitted instead of escaped.
 ³ as admonitions (`pymdownx.quotes` callouts: `<div class="admonition note">`).

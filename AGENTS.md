@@ -53,13 +53,15 @@ uv run pytest                        # tests
 uv run ruff check . && uv run ruff format --check .
 uv run ty check                      # type check (src only); warnings fail too
 uv run deptry src                    # undeclared / unused dependencies
-uv run mkdocs-mknodes build          # docs (README is the index page)
+uv run mknodes build                 # docs (README is the index page)
 uvx duty lint                        # ruff fix + format + ty (tasks in duties.py)
 uv build
 ```
 
-CI (`build.yml`) runs ruff, ty and pytest on Python 3.14, 3.15 and 3.16 (3.16 is `continue-on-error`)
-across Linux/macOS/Windows with `uv sync --all-extras --no-group docs`.
+CI (`build.yml`): one `lint` job (ruff, ty) and a `test` job (`pytest -n auto`) on Python 3.14,
+3.15 and 3.16 across Linux/macOS/Windows with `uv sync --all-extras --no-group docs`; 3.16 and the
+free-threaded 3.14t job are `continue-on-error`. Branch pushes run a reduced matrix, tags / PRs /
+the weekly run the full one. Pre-commit hooks run ruff/ty on commit and pytest on `pre-push`.
 
 ## Conventions
 
@@ -81,7 +83,12 @@ across Linux/macOS/Windows with `uv sync --all-extras --no-group docs`.
   The parser warns (`DeprecationWarning`) and comes last in the registry.
 - comrak >= 0.0.16 and pyromark >= 0.10.6 have wheels for 3.14 and 3.15 (incl. free-threaded).
 - markdown-it-py needs >= 4.1 (built-in task lists / alerts); autolinks, footnotes, heading
-  ids, math and definition lists come from mdit-py-plugins.
+  ids, math and definition lists come from mdit-py-plugins (>= 0.6 for `gfm_autolink`).
+- Python-Markdown `alerts` come from `pymdownx.quotes` callouts (pymdown-extensions >= 10.20),
+  rendered as admonitions; the events walk maps `div.admonition` to `Alert` only then. The
+  walk skips the `prettify` treeprocessor (it only adds layout newlines).
+- mistune and marko heading ids are deduplicated by mkconvert (`_add_heading_ids` hook,
+  `_UniqueHeadingIdsMixin`): upstream repeats the slug.
 - `comrak>=0.0.15` is required: heading ids are set via `header_id_prefix` (string prefix).
 - pyromark cannot escape raw HTML, autolink or add heading ids; markdown-it-pyrs has no
   `disable()`, so the parser starts from the `zero` preset and enables CommonMark rules.
