@@ -1,5 +1,6 @@
 """HTML -> Markdown converters."""
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -113,3 +114,17 @@ def test_skip_tags_case_insensitive(converter_cls: type[HtmlToMarkdownConverter]
     )
     assert "keep" in md
     assert "drop" not in md
+
+
+def test_converter_is_thread_safe(converter_cls: type[HtmlToMarkdownConverter]) -> None:
+    conv = converter_cls(HtmlToMarkdownOptions(skip_tags=("aside",)))
+    docs = [
+        f"<h1>T{i}</h1><p><b>b{i}</b> <a href='/x/{i}'>l</a></p><aside>a</aside>"
+        f"<ul><li>{i}</li></ul><pre><code>c{i}</code></pre>"
+        for i in range(16)
+    ]
+    expected = [conv.convert(doc) for doc in docs]
+    indices = [i % len(docs) for i in range(96)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda idx: conv.convert(docs[idx]), indices))
+    assert results == [expected[idx] for idx in indices]

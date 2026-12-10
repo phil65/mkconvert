@@ -6,15 +6,21 @@ import pytest
 
 import mkconvert
 from mkconvert import (
+    HtmlToMarkdownConverter,
     MarkdownOptions,
     MarkdownParser,
     MissingDependencyError,
+    events as ev,
+    get_converter_class,
     get_parser,
     get_parser_class,
+    iter_events,
     list_converters,
     list_parsers,
     to_html,
+    to_markdown,
 )
+from mkconvert.converters import registry as converter_registry
 from mkconvert.parsers import registry
 
 
@@ -96,3 +102,57 @@ def test_unknown_provider_option() -> None:
     pytest.importorskip("mistune")
     with pytest.raises(TypeError, match="bogus"):
         to_html("x", parser="mistune", bogus=True)
+
+
+def test_iter_events_no_iterable_parser_installed(monkeypatch: pytest.MonkeyPatch) -> None:
+    for cls in registry:
+        if cls.supports_iter:
+            monkeypatch.setattr(cls, "requires", ("not_installed_pkg_xyz",))
+    with pytest.raises(MissingDependencyError, match=r"iter_events support.*mistune"):
+        list(iter_events("# x\n"))
+
+
+def test_iter_events_named_parser() -> None:
+    pytest.importorskip("mistune")
+    stream = list(iter_events("# x\n", parser="mistune"))
+    assert ev.Start(ev.Heading(level=1)) in stream
+    pytest.importorskip("comrak")
+    with pytest.raises(NotImplementedError, match="'comrak' does not support iter_events"):
+        iter_events("# x\n", parser="comrak")
+
+
+def test_iter_events_not_implemented_by_subclass(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(registry, "_classes", dict(registry._classes))
+
+    @mkconvert.register_parser
+    class HalfParser(MarkdownParser):
+        name = "half"
+        requires = ()
+        extra = "none"
+        supports_iter = True
+        supported_options: ClassVar[frozenset[str]] = frozenset({"front_matter"})
+
+        def _render(self, text: str) -> str:
+            return text
+
+    with pytest.raises(NotImplementedError, match="'half' does not support iter_events"):
+        list(iter_events("x", parser="half"))
+
+
+def test_register_converter(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(converter_registry, "_classes", dict(converter_registry._classes))
+
+    @mkconvert.register_converter
+    class TextConverter(HtmlToMarkdownConverter):
+        name = "text"
+        requires = ()
+        extra = "none"
+        supported_options: ClassVar[frozenset[str]] = frozenset()
+
+        def convert(self, text: str) -> str:
+            return text.replace("<p>", "").replace("</p>", "")
+
+    assert get_converter_class("text") is TextConverter
+    assert "text" in list_converters(available_only=True)
+    assert to_markdown("<p>hi</p>", converter="text") == "hi"
+    assert repr(TextConverter()).startswith("TextConverter(HtmlToMarkdownOptions(")

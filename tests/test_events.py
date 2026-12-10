@@ -1,5 +1,6 @@
 """Tests for the shared event iterator API (`iter_events`)."""
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 import pytest
@@ -227,3 +228,16 @@ def test_indented_code_block_events(parser_cls: type[MarkdownParser]) -> None:
     (block,) = [e for e in stream if isinstance(e, ev.CodeBlock)]
     # mistune drops the final newline (as in its HTML); no parser keeps the blank lines
     assert block.code.removesuffix("\n") == "x = 1\n\n\n\ny"
+
+
+def test_iter_events_is_thread_safe(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter:
+        pytest.skip()
+
+    md = parser_cls(MarkdownOptions(heading_ids="heading_ids" in parser_cls.supported_options))
+    docs = [f"# H{i}\n\n*e{i}* [l](/x/{i})\n\n- {i}\n" for i in range(16)]
+    expected = [list(md.iter_events(doc)) for doc in docs]
+    indices = [i % len(docs) for i in range(96)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda idx: list(md.iter_events(docs[idx])), indices))
+    assert results == [expected[idx] for idx in indices]
