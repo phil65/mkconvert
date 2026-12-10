@@ -120,6 +120,7 @@ class PythonMarkdownParser(MarkdownParser):
 
     def _collect_events(self, text: str) -> Iterator[ev.Event]:
         from markdown import util
+        from markdown.treeprocessors import PrettifyTreeprocessor
 
         md = self._md.reset()
         lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
@@ -129,6 +130,10 @@ class PythonMarkdownParser(MarkdownParser):
         if root is None:
             return
         for tp in md.treeprocessors:
+            # "prettify" only adds serializer newlines (between blocks, after `<br>`),
+            # which would show up as text events
+            if isinstance(tp, PrettifyTreeprocessor):
+                continue
             new_root = tp.run(root)
             if new_root is not None:
                 root = new_root
@@ -221,7 +226,11 @@ def _leaf_et(
                 if part.startswith("language-"):
                     info = part.removeprefix("language-")
                     break
-            event = ev.CodeBlock(code="".join(code_el.itertext()), info=info)
+            code = "".join(code_el.itertext())
+            if len(code_el) == 0:
+                # Drop the blank lines an indented block keeps (as "prettify" does)
+                code = code.rstrip() + "\n"
+            event = ev.CodeBlock(code=code, info=info)
         else:
             event = ev.CodeBlock(code="".join(el.itertext()))
     elif tag_name == "code":

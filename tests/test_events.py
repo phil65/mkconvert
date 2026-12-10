@@ -204,3 +204,26 @@ def test_iter_events_is_reusable(parser_cls: type[MarkdownParser]) -> None:
     second = list(md.iter_events("# Two\n"))
     assert first != second
     assert list(md.iter_events("# One\n")) == first
+
+
+def test_no_layout_whitespace_events(parser_cls: type[MarkdownParser]) -> None:
+    """Whitespace between block elements is layout, not document text."""
+    if not parser_cls.supports_iter:
+        pytest.skip()
+
+    options = MarkdownOptions(tables="tables" in parser_cls.supported_options)
+    source = "Line 1  \nLine 2\n\n- a\n- b\n\n> q\n\n| x |\n|---|\n| 1 |\n"
+    stream = list(parser_cls(options).iter_events(source))
+    _assert_balanced(stream)
+    assert stream[stream.index(ev.HardBreak()) + 1] == ev.Text("Line 2")
+    assert [e for e in stream if isinstance(e, ev.Text) and not e.text.strip()] == []
+
+
+def test_indented_code_block_events(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter:
+        pytest.skip()
+
+    stream = list(parser_cls().iter_events("    x = 1\n\n\n\n    y\n\nafter\n"))
+    (block,) = [e for e in stream if isinstance(e, ev.CodeBlock)]
+    # mistune drops the final newline (as in its HTML); no parser keeps the blank lines
+    assert block.code.removesuffix("\n") == "x = 1\n\n\n\ny"
