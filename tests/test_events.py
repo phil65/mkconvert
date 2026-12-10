@@ -241,3 +241,21 @@ def test_iter_events_is_thread_safe(parser_cls: type[MarkdownParser]) -> None:
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(lambda idx: list(md.iter_events(docs[idx])), indices))
     assert results == [expected[idx] for idx in indices]
+
+
+def test_heading_ids_match_html(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "heading_ids" not in parser_cls.supported_options:
+        pytest.skip()
+
+    md = parser_cls(MarkdownOptions(heading_ids=True))
+    text = "# Same\n\n## Other Title\n\n# Same\n\n> # Quoted\n"
+    ids = [
+        e.tag.id
+        for e in md.iter_events(text)
+        if isinstance(e, ev.Start) and isinstance(e.tag, ev.Heading)
+    ]
+    assert len(ids) == text.count("# ")
+    assert all(ids)
+    html = md.convert(text)
+    for heading_id in ids:
+        assert f'id="{heading_id}"' in html

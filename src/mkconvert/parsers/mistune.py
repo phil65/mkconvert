@@ -19,15 +19,23 @@ def _slugify(token: dict[str, Any], index: int) -> str:
     return re.sub(r"\s+", "-", slug) or f"heading-{index + 1}"
 
 
+def _headings(tokens: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
+    """All heading tokens in document order, also those nested in quotes and lists."""
+    for tok in tokens:
+        if tok["type"] == "heading":
+            yield tok
+        elif isinstance(children := tok.get("children"), list):
+            yield from _headings(children)
+
+
 def _add_heading_ids(md: Any, state: Any) -> None:
-    """Before-render hook: slug ids for top-level headings, `-1`, `-2`, ... for repeats.
+    """Before-render hook: slug ids for all headings (also nested), `-1`, `-2`, ... for repeats.
 
     Replaces `mistune.toc.add_toc_hook`, which does not deduplicate the ids of a custom
     `heading_id` function.
     """
     used: set[str] = set()
-    headings = [tok for tok in state.tokens if tok["type"] == "heading"]
-    for index, tok in enumerate(headings):
+    for index, tok in enumerate(_headings(state.tokens)):
         slug = base = _slugify(tok, index)
         suffix = 0
         while slug in used:

@@ -136,7 +136,30 @@ class MarkoParser(MarkdownParser):
         # independent of it, so only the parse needs the lock.
         with self._lock:
             doc = self._md.parse(text)
-        yield from _walk_element(doc, hard_breaks=self.options.hard_breaks)
+            # marko computes heading slugs only while rendering (`toc` extension)
+            ids = self._heading_ids(doc) if self.options.heading_ids else None
+        events = _walk_element(doc, hard_breaks=self.options.hard_breaks)
+        yield from events if ids is None else _with_heading_ids(events, ids)
+
+    def _heading_ids(self, doc: Any) -> list[str]:
+        """Ids of all headings in document order, exactly as the HTML output has them."""
+        self._md.render(doc)
+        return [slug for _level, slug, _text in self._md.renderer.headings]  # ty: ignore[missing-attribute]
+
+
+def _with_heading_ids(events: Iterator[ev.Event], ids: list[str]) -> Iterator[ev.Event]:
+    """Put `ids` (in document order) on the `Heading` tags of `events`."""
+    remaining = iter(ids)
+    current: ev.Heading | None = None
+    for event in events:
+        if isinstance(event, ev.Start) and isinstance(event.tag, ev.Heading):
+            current = ev.Heading(level=event.tag.level, id=next(remaining, None))
+            yield ev.Start(current)
+        elif isinstance(event, ev.End) and isinstance(event.tag, ev.Heading) and current:
+            yield ev.End(current)
+            current = None
+        else:
+            yield event
 
 
 def _norm_align(value: Any) -> ev.Alignment:
