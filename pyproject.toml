@@ -37,7 +37,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "pydantic",
+  "pydantic>=2.12",
   "schemez",
   # Only add below (Copier)
 ]
@@ -50,20 +50,20 @@ Issues = "https://github.com/phil65/mkconvert/issues"
 Source = "https://github.com/phil65/mkconvert"
 
 [project.optional-dependencies]
-cmarkgfm = ["cmarkgfm"]
+cmarkgfm = ["cmarkgfm>=2025.10.22"]
 comrak = ["comrak>=0.0.16"]
 htmd-py = ["htmd-py>=0.1.2"]
-markdown = ["markdown", "pymdown-extensions>=10.12"]
-markdown-it-py = ["markdown-it-py>=4.1", "mdit-py-plugins>=0.5"]
+markdown = ["markdown>=3.11.4", "pymdown-extensions>=13.1.2"]
+markdown-it-py = ["markdown-it-py>=4.3", "mdit-py-plugins>=0.7"]
 # Deprecated: remove in 3.0 (unmaintained upstream, 0.4.0 has no wheels for 3.13+, segfaults on 3.14+)
 markdown_it_pyrs = ["markdown_it_pyrs; python_version < '3.14'"]
-markdown2 = ["markdown2"]
-markdownify = ["markdownify>=1"]
-marko = ["marko>=2.1"]
-mistune = ["mistune>=3"]
+markdown2 = ["markdown2>=2.5.6"]
+markdownify = ["markdownify>=1.2.4"]
+marko = ["marko>=2.2.6"]
+mistune = ["mistune>=3.4"]
 mordant = ["mordant>=0.11"]
-nh3 = ["nh3"]
-pyromark = ["pyromark>=0.10.6"]
+nh3 = ["nh3>=0.3.8"]
+pyromark = ["pyromark>=0.10.9"]
 
 [dependency-groups]
 dev = [
