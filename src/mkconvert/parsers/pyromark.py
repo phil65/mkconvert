@@ -240,7 +240,10 @@ def _pyromark_start_tag(start: Any) -> ev.Tag | None:
             tag = ev.List(ordered=num is not None, start=num if num is not None else 1)
         elif "Link" in start:
             info = start["Link"]
-            tag = ev.Link(url=info["dest_url"], title=info["title"])
+            url = info["dest_url"]
+            if info.get("link_type") == "Email":  # `<a@b.org>`, as in the HTML
+                url = f"mailto:{url}"
+            tag = ev.Link(url=url, title=info["title"])
         elif "Image" in start:
             info = start["Image"]
             tag = ev.Image(url=info["dest_url"], title=info["title"])

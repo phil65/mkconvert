@@ -188,3 +188,14 @@ def test_python_markdown_alerts() -> None:
     assert '<p class="admonition-title">Warning</p>' in html
     assert "<blockquote>\n<p>plain</p>\n</blockquote>" in html
     assert "[!WARNING]" in to_html(source, parser="python-markdown")
+
+
+def test_python_markdown_placeholders_match_upstream() -> None:
+    _need("markdown")
+    from markdown import util
+    from markdown.extensions import footnotes
+
+    from mkconvert.parsers import python_markdown
+
+    assert python_markdown._AMP_SUBSTITUTE == util.AMP_SUBSTITUTE
+    assert python_markdown._NBSP_PLACEHOLDER == footnotes.NBSP_PLACEHOLDER

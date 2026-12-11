@@ -94,6 +94,52 @@ def test_commonmark_events(parser_cls: type[MarkdownParser]) -> None:
     assert any(isinstance(e, ev.Html) and not e.block and "<b>" in e.html for e in stream)
 
 
+def test_events_carry_plain_text(parser_cls: type[MarkdownParser]) -> None:
+    """Texts, link targets and code are decoded: no entities, escapes or placeholders."""
+    if not parser_cls.supports_iter:
+        pytest.skip()
+
+    source = (
+        "&amp; &copy; &#35; &#x41; &bogus; &copy x\n\n"
+        '[l](a&amp;b "t&amp;") ![a&amp;b](i.png "u&amp;")\n\n'
+        "`a<b &amp;`\n\n"
+        "    a < b && &amp;\n\n"
+        "<foo@bar.org>\n"
+    )
+    stream = list(parser_cls().iter_events(source))
+    _assert_balanced(stream)
+    paragraphs = _split_paragraphs(stream)
+    assert _collect_text(paragraphs[0]) == "& © # A &bogus; &copy x"
+    starts = [e.tag for e in stream if isinstance(e, ev.Start)]
+    assert ev.Link(url="a&b", title="t&") in starts
+    assert ev.Image(url="i.png", title="u&") in starts
+    assert "a&b" in _collect_text(paragraphs[1])
+    assert ev.Code("a<b &amp;") in stream
+    (block,) = [e for e in stream if isinstance(e, ev.CodeBlock)]
+    assert block.code.removesuffix("\n") == "a < b && &amp;"
+    assert ev.Link(url="mailto:foo@bar.org", title="") in starts
+    assert _collect_text(paragraphs[-1]) == "foo@bar.org"
+
+
+def test_footnote_events_have_no_placeholders(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "footnotes" not in parser_cls.supported_options:
+        pytest.skip()
+
+    options = MarkdownOptions(footnotes=True)
+    stream = list(parser_cls(options).iter_events("Text[^1]\n\n[^1]: Note.\n"))
+    assert _collect_text(stream) == "TextNote."
+
+
+def _split_paragraphs(stream: list[ev.Event]) -> list[list[ev.Event]]:
+    paragraphs: list[list[ev.Event]] = []
+    for item in stream:
+        if isinstance(item, ev.Start) and item.tag == ev.Paragraph():
+            paragraphs.append([])
+        elif paragraphs:
+            paragraphs[-1].append(item)
+    return paragraphs
+
+
 def test_front_matter_events(parser_cls: type[MarkdownParser]) -> None:
     if not parser_cls.supports_iter:
         pytest.skip(f"{parser_cls.name} does not support iter_events")

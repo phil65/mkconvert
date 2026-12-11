@@ -6,7 +6,7 @@ import threading
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from mkconvert import events as ev
-from mkconvert.parsers.base import MarkdownParser
+from mkconvert.parsers.base import MarkdownParser, decode_entities
 
 
 if TYPE_CHECKING:
@@ -182,7 +182,9 @@ def _leaf_element(el: Any, *, hard_breaks: bool) -> ev.Event | None:
     name = type(el).__name__
     children = getattr(el, "children", None)
     event: ev.Event | None = None
-    if name in ("RawText", "Literal"):
+    if name == "RawText":  # keeps the source's entity references
+        event = ev.Text(decode_entities(str(children or "")))
+    elif name == "Literal":  # a backslash-escaped character
         event = ev.Text(str(children or ""))
     elif name == "CodeSpan":
         event = ev.Code(str(children or ""))
@@ -268,13 +270,13 @@ def _walk_element(el: Any, *, hard_breaks: bool) -> Iterator[ev.Event]:
         )
     elif name in ("Link", "AutoLink", "Url"):
         tag = ev.Link(
-            url=str(getattr(el, "dest", "")),
-            title=str(getattr(el, "title", "") or ""),
+            url=decode_entities(str(getattr(el, "dest", ""))),
+            title=decode_entities(str(getattr(el, "title", "") or "")),
         )
     elif name == "Image":
         tag = ev.Image(
-            url=str(getattr(el, "dest", "")),
-            title=str(getattr(el, "title", "") or ""),
+            url=decode_entities(str(getattr(el, "dest", ""))),
+            title=decode_entities(str(getattr(el, "title", "") or "")),
         )
     elif name == "TableCell":
         tag = ev.TableCell(

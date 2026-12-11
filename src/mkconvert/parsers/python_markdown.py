@@ -6,7 +6,7 @@ import threading
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from mkconvert import events as ev
-from mkconvert.parsers.base import MarkdownParser
+from mkconvert.parsers.base import MarkdownParser, decode_entities
 
 
 if TYPE_CHECKING:
@@ -26,6 +26,18 @@ _CODE_BLOCK_RE = re.compile(
 )
 _CHECKBOX_RE = re.compile(r'^<input\b[^>]*type=["\']checkbox["\'][^>]*>$', re.IGNORECASE)
 _TEXT_ALIGN_RE = re.compile(r"text-align\s*:\s*(left|center|right)", re.IGNORECASE)
+_ENTITY_RE = re.compile(r"&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
+# Placeholders Python-Markdown's postprocessors replace in the serialized HTML, which the
+# event walk never produces: `markdown.util.AMP_SUBSTITUTE` ("&" of the entities that
+# obfuscate autolinked e-mail addresses) and `markdown.extensions.footnotes.NBSP_PLACEHOLDER`
+# (the space before a footnote's back link, which is left out like the link).
+_AMP_SUBSTITUTE = "\x02amp\x03"
+_NBSP_PLACEHOLDER = "\x02qq3936677670287331zz\x03"
+
+
+def _text(text: str) -> str:
+    """Tree text / attribute value as plain text: placeholders resolved, entities decoded."""
+    return decode_entities(text.replace(_AMP_SUBSTITUTE, "&").replace(_NBSP_PLACEHOLDER, ""))
 
 
 class PythonMarkdownParser(MarkdownParser):
@@ -172,6 +184,9 @@ def _emit_stash(raw: Any, *, block: bool) -> ev.Event:
         return ev.CodeBlock(code=html.unescape(m.group(2)), info=info)
     if _CHECKBOX_RE.match(text.strip()):
         return ev.TaskListMarker(checked="checked" in text.lower())
+    if not block and _ENTITY_RE.fullmatch(text):
+        # entities in the text (and the smarty extension's quotes and dashes) are stashed
+        return ev.Text(html.unescape(text))
     return ev.Html(text, block=block)
 
 
@@ -186,15 +201,13 @@ def _emit_text(
         return
     pos = 0
     for m in placeholder_re.finditer(text):
-        before = text[pos : m.start()]
-        if before:
+        if before := _text(text[pos : m.start()]):
             yield ev.Text(before)
         idx = int(m.group(1))
         if 0 <= idx < len(stash):
             yield _emit_stash(stash[idx], block=block)
         pos = m.end()
-    after = text[pos:]
-    if after:
+    if after := _text(text[pos:]):
         yield ev.Text(after)
 
 
@@ -232,7 +245,8 @@ def _leaf_et(
                 if part.startswith("language-"):
                     info = part.removeprefix("language-")
                     break
-            code = "".join(code_el.itertext())
+            # code text is kept HTML-escaped in the tree (`markdown.util.code_escape`)
+            code = html.unescape("".join(code_el.itertext()))
             if len(code_el) == 0:
                 # Drop the blank lines an indented block keeps (as "prettify" does)
                 code = code.rstrip() + "\n"
@@ -240,7 +254,7 @@ def _leaf_et(
         else:
             event = ev.CodeBlock(code="".join(el.itertext()))
     elif tag_name == "code":
-        event = ev.Code("".join(el.itertext()))
+        event = ev.Code(html.unescape("".join(el.itertext())))
     elif (
         tag_name == "p"
         and len(el) == 0
@@ -289,9 +303,9 @@ def _walk_et(
         return
 
     if tag_name == "img":
-        img = ev.Image(url=el.get("src", ""), title=el.get("title", ""))
+        img = ev.Image(url=_text(el.get("src", "")), title=_text(el.get("title", "")))
         yield ev.Start(img)
-        if alt := el.get("alt", ""):
+        if alt := _text(el.get("alt", "")):
             yield ev.Text(alt)
         yield ev.End(img)
         return
@@ -319,7 +333,7 @@ def _walk_et(
     elif tag_name in ("del", "s"):
         tag = ev.Strikethrough()
     elif tag_name == "a":
-        tag = ev.Link(url=el.get("href", ""), title=el.get("title", ""))
+        tag = ev.Link(url=_text(el.get("href", "")), title=_text(el.get("title", "")))
     elif tag_name == "table":
         first_row = el.find(".//tr")
         aligns = tuple(_norm_align(c) for c in first_row) if first_row is not None else ()

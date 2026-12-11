@@ -6,7 +6,7 @@ import re
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from mkconvert import events as ev
-from mkconvert.parsers.base import MarkdownParser
+from mkconvert.parsers.base import MarkdownParser, decode_entities
 
 
 if TYPE_CHECKING:
@@ -163,7 +163,7 @@ def _leaf_token(tok: dict[str, Any]) -> ev.Event | None:
     attrs = tok.get("attrs") or {}
     event: ev.Event | None = None
     if kind == "text":
-        event = ev.Text(str(tok.get("raw", "")))
+        event = ev.Text(decode_entities(str(tok.get("raw", ""))))
     elif kind == "codespan":
         event = ev.Code(str(tok.get("raw", "")))
     elif kind == "block_code":
@@ -233,9 +233,11 @@ def _walk_token(tok: dict[str, Any]) -> Iterator[ev.Event]:
     elif kind == "list":
         tag = ev.List(ordered=bool(attrs.get("ordered", False)), start=int(attrs.get("start", 1)))
     elif kind == "link":
-        tag = ev.Link(url=str(attrs.get("url", "")), title=str(attrs.get("title") or ""))
+        title = decode_entities(str(attrs.get("title") or ""))
+        tag = ev.Link(url=str(attrs.get("url", "")), title=title)
     elif kind == "image":
-        tag = ev.Image(url=str(attrs.get("url", "")), title=str(attrs.get("title") or ""))
+        title = decode_entities(str(attrs.get("title") or ""))
+        tag = ev.Image(url=str(attrs.get("url", "")), title=title)
     elif kind == "table":
         aligns: tuple[ev.Alignment, ...] = ()
         for child in children:

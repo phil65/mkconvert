@@ -1,6 +1,8 @@
 """Common options and base class for Markdown -> HTML parsers."""
 
 from abc import abstractmethod
+import html
+import re
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from mkconvert._core import Backend, Options
@@ -11,6 +13,20 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from mkconvert.events import Event
+
+
+_ENTITY_RE = re.compile(r"&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});")
+
+
+def decode_entities(text: str) -> str:
+    """Decode the entity and numeric character references in `text` (`&amp;` -> `&`).
+
+    Only complete references (with the `;`) count, as in CommonMark: `&copy` stays.
+    For event texts of parsers whose tree keeps the source's references.
+    """
+    if "&" not in text:
+        return text
+    return _ENTITY_RE.sub(lambda m: html.unescape(m.group()), text)
 
 
 class MarkdownOptions(Options):
