@@ -1,5 +1,7 @@
 """Parser using [mistune](https://github.com/lepture/mistune) (pure Python, fast)."""
 
+import copy
+import html
 import re
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -14,8 +16,25 @@ if TYPE_CHECKING:
     from mkconvert.parsers.base import MarkdownOptions
 
 
-def _slugify(token: dict[str, Any], index: int) -> str:
-    slug = re.sub(r"[^\w\- ]+", "", token["text"]).strip().lower()
+def _plain_text(tokens: list[dict[str, Any]]) -> str:
+    """The visible text of inline tokens: no link targets, raw HTML, footnote labels."""
+    parts: list[str] = []
+    for tok in tokens:
+        if isinstance(children := tok.get("children"), list):
+            parts.append(_plain_text(children))
+        elif tok["type"] in ("linebreak", "softbreak"):
+            parts.append(" ")
+        elif tok["type"] not in ("inline_html", "footnote_ref"):
+            parts.append(str(tok.get("raw", "")))
+    return "".join(parts)
+
+
+def _slugify(md: Any, state: Any, token: dict[str, Any], index: int) -> str:
+    # The heading's inline Markdown is parsed only while rendering: parse it here to slug
+    # the visible text (`[Install](https://x.org)` -> "install"). A copy of the env keeps
+    # inline side effects (footnote numbering) out of the real render.
+    text = html.unescape(_plain_text(md.inline(token["text"], copy.deepcopy(state.env))))
+    slug = re.sub(r"[^\w\- ]+", "", text).strip().lower()
     return re.sub(r"\s+", "-", slug) or f"heading-{index + 1}"
 
 
@@ -36,7 +55,7 @@ def _add_heading_ids(md: Any, state: Any) -> None:
     """
     used: set[str] = set()
     for index, tok in enumerate(_headings(state.tokens)):
-        slug = base = _slugify(tok, index)
+        slug = base = _slugify(md, state, tok, index)
         suffix = 0
         while slug in used:
             suffix += 1

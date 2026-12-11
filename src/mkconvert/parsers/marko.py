@@ -1,6 +1,7 @@
 """Parser using [Marko](https://github.com/frostming/marko) (pure Python, CommonMark)."""
 
 import html
+import re
 import threading
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -26,23 +27,32 @@ class _EscapeHtmlMixin:
         return html.escape(element.children, quote=False)
 
 
+def _slugify(text: str) -> str:
+    # marko's `toc` fallback slug, on the unescaped text
+    return re.sub(r"[^\w\- ]+", "", text).strip().lower().replace(" ", "-")
+
+
 class _UniqueHeadingIdsMixin:
-    """On top of marko's `toc` extension: `-1`, `-2`, ... for repeated heading slugs."""
+    """On top of marko's `toc` extension: own slugs, `-1`, `-2`, ... for repeated ones.
+
+    marko slugs the heading's rendered HTML (`a &amp; b` -> "a-amp-b"), and with
+    `python-slugify` merely installed it transliterates instead ("über" -> "uber"). The
+    slug here comes from the visible text, the same with or without `python-slugify`.
+    """
 
     headings: list[tuple[int, str, str]]
 
     def render_heading(self, element: Any) -> str:
         rendered: str = super().render_heading(element)  # ty: ignore[missing-attribute]
-        level, slug, text = self.headings[-1]
+        level, marko_slug, text = self.headings[-1]
+        slug = unique = _slugify(html.unescape(re.sub(r"<.+?>", "", text)))
         used = {s for _, s, _ in self.headings[:-1]}
-        if slug not in used:
-            return rendered
-        suffix = 1
-        while f"{slug}-{suffix}" in used:
+        suffix = 0
+        while unique in used:
             suffix += 1
-        unique = f"{slug}-{suffix}"
+            unique = f"{slug}-{suffix}"
         self.headings[-1] = (level, unique, text)
-        return rendered.replace(f'id="{slug}"', f'id="{unique}"', 1)
+        return rendered.replace(f'id="{marko_slug}"', f'id="{unique}"', 1)
 
 
 class _HardBreaksMixin:

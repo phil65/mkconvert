@@ -109,6 +109,34 @@ def test_mistune_plugins() -> None:
     assert 'class="admonition note"' in html
 
 
+def test_mistune_heading_ids_from_visible_text() -> None:
+    _need("mistune")
+    options = MarkdownOptions(heading_ids=True, footnotes=True)
+    src = "# [Install](https://example.com/x) &amp; `go`\n"
+    assert '<h1 id="install-go">' in to_html(src, parser="mistune", options=options)
+    # slugging parses the heading's inline Markdown once more: footnote numbers stay
+    src = "A[^b]\n\n# T[^a]\n\n[^a]: A\n[^b]: B\n"
+    with_ids = to_html(src, parser="mistune", options=options)
+    without = to_html(src, parser="mistune", options=MarkdownOptions(footnotes=True))
+    assert with_ids == without.replace("<h1>", '<h1 id="t">')
+
+
+def test_marko_heading_ids_from_visible_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    _need("marko")
+    import marko.ext.toc
+
+    # marko uses python-slugify when it is installed: the ids must not change with it
+    monkeypatch.setattr(marko.ext.toc, "slugify", lambda s: "slugified")
+    html = to_html(
+        "# a & b\n\n# Über\n\n# Über\n",
+        parser="marko",
+        options=MarkdownOptions(heading_ids=True),
+    )
+    assert '<h1 id="a--b">' in html
+    assert '<h1 id="über">' in html
+    assert '<h1 id="über-1">' in html
+
+
 def test_markdown2_extras() -> None:
     _need("markdown2")
     html = to_html("[[spoiler]]\n\n>! hidden\n", parser="markdown2", extras={"spoiler": None})
