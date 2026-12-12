@@ -57,10 +57,6 @@ class PyromarkParser(MarkdownParser):
         options: MarkdownOptions | None = None,
         *,
         on_unsupported: OnUnsupported = "warn",
-        heading_attributes: bool = False,
-        superscript: bool = False,
-        subscript: bool = False,
-        wikilinks: bool = False,
         old_footnotes: bool = False,
         highlight: pyromark.Theme | None = None,
     ) -> None:
@@ -69,10 +65,6 @@ class PyromarkParser(MarkdownParser):
         Args:
             options: Common options.
             on_unsupported: See `Backend`.
-            heading_attributes: Same as the common `heading_attributes` option.
-            superscript: Same as the common `superscript` option.
-            subscript: Same as the common `subscript` option.
-            wikilinks: Same as the common `wikilinks` option.
             old_footnotes: Footnotes with the older, looser pulldown-cmark syntax.
             highlight: Syntax-highlight code blocks with this theme.
         """
@@ -90,10 +82,10 @@ class PyromarkParser(MarkdownParser):
             flags.ENABLE_MATH: o.math,
             flags.ENABLE_DEFINITION_LIST: o.definition_lists,
             flags.ENABLE_SMART_PUNCTUATION: o.smart_punctuation,
-            flags.ENABLE_HEADING_ATTRIBUTES: o.heading_attributes or heading_attributes,
-            flags.ENABLE_SUPERSCRIPT: o.superscript or superscript,
-            flags.ENABLE_SUBSCRIPT: o.subscript or subscript,
-            flags.ENABLE_WIKILINKS: o.wikilinks or wikilinks,
+            flags.ENABLE_HEADING_ATTRIBUTES: o.heading_attributes,
+            flags.ENABLE_SUPERSCRIPT: o.superscript,
+            flags.ENABLE_SUBSCRIPT: o.subscript,
+            flags.ENABLE_WIKILINKS: o.wikilinks,
             flags.ENABLE_OLD_FOOTNOTES: old_footnotes,
         }
         value = flags(0)

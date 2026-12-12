@@ -13,12 +13,9 @@ def _need(module: str) -> None:
 
 def test_comrak_specific() -> None:
     _need("comrak")
-    html = to_html(
-        "x^sup^ ~sub~ ||spoiler||", parser="comrak", superscript=True, subscript=True, spoiler=True
-    )
-    assert "<sup>sup</sup>" in html
-    assert "<sub>sub</sub>" in html
+    html = to_html("||spoiler|| __u__", parser="comrak", spoiler=True, underline=True)
     assert "spoiler" in html
+    assert "<u>u</u>" in html
     for slugify in (github_slug, None):  # comrak's own prefix support, or mkconvert's
         options = MarkdownOptions(heading_ids=True, heading_id_prefix="h-", slugify=slugify)
         assert 'id="h-title"' in to_html("# Title", parser="comrak", options=options)
@@ -29,12 +26,11 @@ def test_comrak_tagfilter() -> None:
     assert "&lt;script" in to_html("<script>x</script>\n", parser="comrak", tagfilter=True)
 
 
-def test_pyromark_heading_attributes() -> None:
+def test_removed_parser_flags() -> None:
     _need("pyromark")
-    assert 'id="custom"' in to_html(
-        "# Title {#custom}\n", parser="pyromark", heading_attributes=True
-    )
-    assert "{#custom}" in to_html("# Title {#custom}\n", parser="pyromark")
+    # 3.0: common options instead (superscript, subscript, wikilinks, heading_attributes)
+    with pytest.raises(TypeError, match="superscript"):
+        get_parser("pyromark", superscript=True)
 
 
 def test_markdown_it_py_specific() -> None:
