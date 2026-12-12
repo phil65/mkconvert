@@ -164,6 +164,24 @@ Converter-specific options: htmd: `hr_style`, `link_reference_style`, `preformat
 `table_infer_header`, `wrap`, `wrap_width`, `strip_document`, `strip_pre`,
 `keep_inline_images_in`, `bs4_options`.
 
+## Event stream
+
+`iter_events` walks the parsed document as a flat stream of typed events (`Start` / `End`
+around container tags such as `Heading` or `Link`, plus leaves like `Text`, `Code`,
+`CodeBlock`, `Math`), the same for every parser that supports it: pyromark, mistune,
+markdown-it-py, marko, python-markdown (and the deprecated markdown-it-pyrs).
+
+```python
+from mkconvert import events as ev, iter_events
+
+for event in iter_events("# Title\n\nSee [docs](https://example.com).", parser="markdown-it-py"):
+    if isinstance(event, ev.Start) and isinstance(event.tag, ev.Link):
+        print(event.tag.url)
+```
+
+Texts are plain (entities decoded, no escapes); paragraphs in tight lists yield no
+`Paragraph` events. `list_parsers(supports_iter=True)` lists the parsers.
+
 ## Helpers
 
 - `sanitize(html, extra_attributes=None, **nh3_options)`: clean HTML with nh3, e.g.

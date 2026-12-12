@@ -104,8 +104,8 @@ class MarkdownParser(Backend[MarkdownOptions]):
     def iter_events(self, text: str) -> Iterator[Event]:
         """Yield parsed Markdown events for `text`.
 
-        Only supported by parsers with `supports_iter = True` (`pyromark`,
-        `markdown-it-pyrs`, `mistune`, `marko`, `python-markdown`).
+        Only supported by parsers with `supports_iter = True` (`pyromark`, `mistune`,
+        `markdown-it-py`, `marko`, `python-markdown`, `markdown-it-pyrs`).
 
         Raises:
             NotImplementedError: This parser does not expose an event/AST API.

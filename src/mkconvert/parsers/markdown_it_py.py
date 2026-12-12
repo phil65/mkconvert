@@ -2,13 +2,15 @@
 
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from mkconvert import events as ev
 from mkconvert.parsers.base import MarkdownParser
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Iterator, Sequence
 
     from markdown_it import MarkdownIt
+    from markdown_it.tree import SyntaxTreeNode
 
     from mkconvert._core import OnUnsupported
     from mkconvert.parsers.base import MarkdownOptions
@@ -24,6 +26,7 @@ class MarkdownItPyParser(MarkdownParser):
     name = "markdown-it-py"
     requires = ("markdown_it", "mdit_py_plugins")
     extra = "markdown-it-py"
+    supports_iter: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
         "strikethrough",
@@ -110,3 +113,123 @@ class MarkdownItPyParser(MarkdownParser):
 
     def _render(self, text: str) -> str:
         return self._md.render(text)
+
+    def _iter_events(self, text: str) -> Iterator[ev.Event]:
+        from markdown_it.tree import SyntaxTreeNode
+
+        root = SyntaxTreeNode(self._md.parse(text))
+        for child in root.children:
+            yield from _walk(child)
+
+
+_ALIGNMENTS: dict[str, ev.Alignment] = {
+    "text-align:left": "left",
+    "text-align:center": "center",
+    "text-align:right": "right",
+}
+
+_SIMPLE_TAGS: dict[str, ev.Tag] = {
+    "blockquote": ev.BlockQuote(),
+    "bullet_list": ev.List(ordered=False),
+    "em": ev.Emphasis(),
+    "strong": ev.Strong(),
+    "s": ev.Strikethrough(),
+    "thead": ev.TableHead(),
+    "tbody": ev.TableBody(),
+    "tr": ev.TableRow(),
+    "dl": ev.DefinitionList(),
+    "dt": ev.DefinitionTerm(),
+    "dd": ev.DefinitionDescription(),
+}
+
+# Generated markup without a counterpart in the source (or the event model).
+_SKIPPED = frozenset({"footnote_anchor", "alert_title", "front_matter"})
+
+
+def _leaf_event(node: SyntaxTreeNode) -> ev.Event | None:  # noqa: PLR0911
+    match node.type:
+        case "text":
+            return ev.Text(node.content) if node.content else None
+        case "softbreak":
+            return ev.SoftBreak()
+        case "hardbreak":
+            return ev.HardBreak()
+        case "hr":
+            return ev.ThematicBreak()
+        case "code_inline":
+            return ev.Code(node.content)
+        case "fence":
+            return ev.CodeBlock(code=node.content, info=node.info.strip())
+        case "code_block":
+            return ev.CodeBlock(code=node.content)
+        case "html_block":
+            return ev.Html(node.content, block=True)
+        case "html_inline":
+            return ev.Html(node.content, block=False)
+        case "math_inline":
+            return ev.Math(node.content, display=False)
+        case "math_inline_double" | "math_block" | "math_block_label":
+            return ev.Math(node.content, display=True)
+        case "footnote_ref":
+            return ev.FootnoteReference(label=str(node.meta.get("label", "")))
+    return None
+
+
+def _container_tag(node: SyntaxTreeNode) -> ev.Tag | None:  # noqa: PLR0911
+    if tag := _SIMPLE_TAGS.get(node.type):
+        return tag
+    match node.type:
+        case "paragraph":
+            # Paragraphs in tight lists are hidden: no Paragraph events, as in pulldown-cmark.
+            return None if node.hidden else ev.Paragraph()
+        case "heading":
+            heading_id = node.attrs.get("id")
+            level = int(node.tag[1:])
+            return ev.Heading(level=level, id=str(heading_id) if heading_id else None)
+        case "ordered_list":
+            return ev.List(ordered=True, start=int(node.attrs.get("start", 1)))
+        case "list_item":
+            return ev.ListItem()
+        case "link":
+            title = str(node.attrs.get("title", ""))
+            return ev.Link(url=str(node.attrs.get("href", "")), title=title)
+        case "image":
+            title = str(node.attrs.get("title", ""))
+            return ev.Image(url=str(node.attrs.get("src", "")), title=title)
+        case "table":
+            return ev.Table(alignments=_table_alignments(node))
+        case "th" | "td":
+            align = _ALIGNMENTS.get(str(node.attrs.get("style", "")))
+            return ev.TableCell(header=node.type == "th", align=align)
+        case "alert":
+            return ev.Alert(kind=str(node.meta.get("kind", node.info)).lower())
+        case "footnote":
+            return ev.FootnoteDefinition(label=str(node.meta.get("label", "")))
+    return None
+
+
+def _table_alignments(table: SyntaxTreeNode) -> tuple[ev.Alignment, ...]:
+    for section in table.children:
+        for row in section.children:
+            return tuple(_ALIGNMENTS.get(str(cell.attrs.get("style", ""))) for cell in row.children)
+    return ()
+
+
+def _walk(node: SyntaxTreeNode) -> Iterator[ev.Event]:
+    if node.type in _SKIPPED:
+        return
+    tag = _container_tag(node)
+    if tag is None:
+        if (leaf := _leaf_event(node)) is not None:
+            yield leaf
+            return
+        # `inline`, hidden paragraphs and unknown (plugin) containers: just their content.
+        for child in node.children:
+            yield from _walk(child)
+        return
+    yield ev.Start(tag)
+    if node.type == "list_item" and "checked" in node.meta:
+        yield ev.TaskListMarker(checked=bool(node.meta["checked"]))
+    for child in node.children:
+        yield from _walk(child)
+    yield ev.End(tag)

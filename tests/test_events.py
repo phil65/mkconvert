@@ -31,7 +31,14 @@ def _collect_text(stream: list[ev.Event]) -> str:
 def test_list_parsers_supports_iter() -> None:
     names = list_parsers(supports_iter=True)
     # Registry order: the deprecated markdown-it-pyrs comes last.
-    assert names == ["pyromark", "mistune", "marko", "python-markdown", "markdown-it-pyrs"]
+    assert names == [
+        "pyromark",
+        "mistune",
+        "markdown-it-py",
+        "marko",
+        "python-markdown",
+        "markdown-it-pyrs",
+    ]
 
 
 def test_top_level_iter_events_auto_selects_iterable_parser() -> None:
