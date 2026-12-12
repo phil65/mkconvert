@@ -10,7 +10,6 @@ from mkconvert.parsers.cmarkgfm import CmarkgfmParser
 from mkconvert.parsers.comrak import ComrakParser
 from mkconvert.parsers.markdown2 import Markdown2Parser
 from mkconvert.parsers.markdown_it_py import MarkdownItPyParser
-from mkconvert.parsers.markdown_it_pyrs import MarkdownItPyrsParser
 from mkconvert.parsers.marko import MarkoParser
 from mkconvert.parsers.mistune import MistuneParser
 from mkconvert.parsers.mordant import MordantParser
@@ -30,7 +29,6 @@ for _cls in (
     MarkoParser,
     Markdown2Parser,
     PythonMarkdownParser,
-    MarkdownItPyrsParser,  # deprecated
 ):
     registry.register(_cls)
 
@@ -39,7 +37,6 @@ __all__ = [
     "ComrakParser",
     "Markdown2Parser",
     "MarkdownItPyParser",
-    "MarkdownItPyrsParser",
     "MarkdownOptions",
     "MarkdownParser",
     "MarkoParser",

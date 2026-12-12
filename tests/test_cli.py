@@ -138,5 +138,5 @@ def test_compare(capsys: pytest.CaptureFixture[str], md_file: Path) -> None:
 def test_list(capsys: pytest.CaptureFixture[str]) -> None:
     _, out, _ = _run(capsys, "list", "-v")
     assert "Parsers (Markdown -> HTML)" in out
-    assert "markdown-it-pyrs" in out
+    assert "html-to-markdown" in out
     assert "options: " in out

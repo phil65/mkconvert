@@ -37,7 +37,7 @@ pip install "mkconvert[pyromark,htmd-py]"  # pulldown-cmark parser + Rust HTML -
 
 Parser extras: `comrak`, `pyromark`, `mordant`, `cmarkgfm`, `mistune`, `markdown-it-py`
 (markdown-it-py + mdit-py-plugins), `marko`, `markdown2`, `markdown` (Python-Markdown +
-pymdown-extensions), and the deprecated `markdown_it_pyrs`.
+pymdown-extensions).
 HTML → Markdown: `htmd-py`, `html-to-markdown`, `markdownify`. Front matter as YAML: `yaml`. Markdown formatting: `comrak`,
 `mdformat` (mdformat + GFM, footnote, deflist and alert plugins). Sanitizing: `nh3`.
 
@@ -47,7 +47,6 @@ HTML → Markdown: `htmd-py`, `html-to-markdown`, `markdownify`. Front matter as
 | pyromark (≥ 0.10.9) | ✓ wheels | ✓ wheels | also free-threaded |
 | cmarkgfm | ✓ wheels | sdist (needs a C compiler) | |
 | mistune, markdown-it-py, marko, markdown2, Python-Markdown | ✓ | ✓ | pure Python |
-| markdown-it-pyrs | ✗ | ✗ | **Deprecated**, removed in 3.0: unmaintained, wheels only up to 3.12, segfaults when built for 3.14+; the extra installs nothing there |
 
 Which parser fits which Markdown dialect, and how fast they are on real documentation:
 see [Parsers by dialect](https://phil65.github.io/mkconvert/parsers/).
@@ -92,7 +91,7 @@ pages = parser.convert_many(texts, workers=1)  # sequential
 ```
 
 Without `parser=`, the first installed parser is used, in this order: comrak, pyromark,
-mordant, cmarkgfm, mistune, markdown-it-py, marko, markdown2, python-markdown, markdown-it-pyrs.
+mordant, cmarkgfm, mistune, markdown-it-py, marko, markdown2, python-markdown.
 `mkconvert.list_parsers(available_only=True)` lists the installed ones. A missing package
 raises `MissingDependencyError` naming the extra to install.
 
@@ -102,26 +101,26 @@ raises `MissingDependencyError` naming the extra to install.
 except that a leading `---` front matter block is dropped (`front_matter=False` renders it).
 `MarkdownOptions.gfm(**changes)` turns on tables, strikethrough, autolinks and task lists.
 
-| Option | comrak | pyromark | markdown-it-pyrs | mordant | cmarkgfm | mistune | markdown-it-py | marko | markdown2 | python-markdown |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `tables` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `strikethrough` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `autolinks` | ✓ | – | ✓ | ✓ | ✓ | ✓¹ | ✓ | ✓ | – | ✓ |
-| `task_lists` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `footnotes` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `heading_ids` | ✓ | – | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `alerts` | ✓ | ✓ | – | – | – | – | ✓ | ✓ | ✓ | ✓³ |
-| `math` | ✓ | ✓ | – | ✓ | – | ✓ | ✓ | – | – | ✓ |
-| `definition_lists` | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | – | ✓ |
-| `superscript` | ✓ | ✓ | – | – | – | ✓ | ✓ | – | – | ✓ |
-| `subscript` | ✓ | ✓ | – | – | – | ✓ | ✓ | – | – | ✓ |
-| `mark` | ✓ | – | – | – | – | ✓ | – | – | – | ✓ |
-| `heading_attributes` | – | ✓ | – | ✓ | – | – | – | – | – | ✓ |
-| `wikilinks` | ✓⁴ | ✓⁴ | – | – | – | – | – | – | ✓ | ✓ |
-| `hard_breaks` | ✓ | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `smart_punctuation` | ✓ | ✓ | ✓ | – | ✓ | – | ✓ | – | ✓ | ✓ |
-| `raw_html=False` | ✓ | – | ✓ | ✓² | ✓² | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `front_matter` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Option | comrak | pyromark | mordant | cmarkgfm | mistune | markdown-it-py | marko | markdown2 | python-markdown |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `tables` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `strikethrough` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `autolinks` | ✓ | – | ✓ | ✓ | ✓¹ | ✓ | ✓ | – | ✓ |
+| `task_lists` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `footnotes` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `heading_ids` | ✓ | – | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `alerts` | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ | ✓³ |
+| `math` | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | – | ✓ |
+| `definition_lists` | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | – | ✓ |
+| `superscript` | ✓ | ✓ | – | – | ✓ | ✓ | – | – | ✓ |
+| `subscript` | ✓ | ✓ | – | – | ✓ | ✓ | – | – | ✓ |
+| `mark` | ✓ | – | – | – | ✓ | – | – | – | ✓ |
+| `heading_attributes` | – | ✓ | ✓ | – | – | – | – | – | ✓ |
+| `wikilinks` | ✓⁴ | ✓⁴ | – | – | – | – | – | ✓ | ✓ |
+| `hard_breaks` | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `smart_punctuation` | ✓ | ✓ | – | ✓ | – | ✓ | – | ✓ | ✓ |
+| `raw_html=False` | ✓ | – | ✓² | ✓² | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `front_matter` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ¹ bare `https://` URLs only, not `www.` ² raw HTML is omitted instead of escaped.
 ³ as admonitions (`pymdownx.quotes` callouts: `<div class="admonition note">`).
@@ -157,7 +156,6 @@ Passed as keyword arguments to `to_html` / `get_parser` or the parser class:
 |---|---|
 | `comrak` | `header_id_prefix`, `tagfilter`, `underline`, `spoiler`, `greentext`, `multiline_block_quotes`, `math_code`, `relaxed_autolinks`, `relaxed_tasklist_matching`, `default_info_string`, `github_pre_lang`, `full_info_string`, `sourcepos` |
 | `pyromark` | `old_footnotes`, `highlight` |
-| `markdown-it-pyrs` | `xhtml`, `sourcepos`, `plugins` (deprecated parser) |
 | `markdown-it-py` | `plugins` (mdit-py-plugins, e.g. `admon_plugin`), `xhtml`, `heading_levels` |
 | `mordant` | `xhtml`, `attributes`, `escaped_space`, `emoji`, `diagram`, `fenced_div`, `link_attributes`, `highlight`, `highlighting_theme`, `highlighting_mode` |
 | `cmarkgfm` | `tagfilter`, `github_pre_lang`, `sourcepos` |
@@ -232,7 +230,7 @@ Markdown style whatever converter produced it.
 `iter_events` walks the parsed document as a flat stream of typed events (`Start` / `End`
 around container tags such as `Heading` or `Link`, plus leaves like `Text`, `Code`,
 `CodeBlock`, `Math`), the same for every parser that supports it: pyromark, mistune,
-markdown-it-py, marko, python-markdown (and the deprecated markdown-it-pyrs).
+markdown-it-py, marko, python-markdown.
 
 ```python
 from mkconvert import events as ev, iter_events

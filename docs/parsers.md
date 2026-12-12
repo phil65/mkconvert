@@ -30,7 +30,6 @@ extension set is another 2.5x slower than plain Python-Markdown and needs 0.7 s 
 | pyromark | 0.10.6 | ✓ (cp314) | ✓ (cp315) | also 3.14t / 3.15t |
 | cmarkgfm | 2025.10.22 | ✓ (cp314, no macOS x86_64) | builds from the sdist (C compiler) | |
 | mistune, markdown-it-py, marko, markdown2, Python-Markdown | | ✓ | ✓ | pure Python |
-| markdown-it-pyrs | 0.4.0 (2024) | ✗ segfaults | ✗ segfaults | **Deprecated**, removed in mkconvert 3.0: unmaintained, wheels only up to cp312; a source build imports, but creating a parser crashes. Use comrak / pyromark (Rust) or markdown-it-py (markdown-it compatible) |
 
 Tested on Linux x86_64 with CPython 3.14.10, 3.15.2 and their free-threaded builds: import
 and a GFM render (tables, task lists, alerts, footnotes) for comrak, pyromark and cmarkgfm.

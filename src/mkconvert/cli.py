@@ -145,7 +145,6 @@ def _cmd_compare(args: argparse.Namespace) -> int:
     text = _read(args.file)
     options = _markdown_options(args)
     names = _split(args.parsers) or api.list_parsers(available_only=True)
-    names = [n for n in names if n != "markdown-it-pyrs" or args.parsers]
     outputs: dict[str, str] = {}
     for name in names:
         try:

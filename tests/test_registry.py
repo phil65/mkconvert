@@ -30,7 +30,6 @@ def test_list_parsers() -> None:
     assert set(names) == {
         "comrak",
         "pyromark",
-        "markdown-it-pyrs",
         "mordant",
         "markdown-it-py",
         "cmarkgfm",

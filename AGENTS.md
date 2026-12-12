@@ -2,9 +2,8 @@
 
 ## Overview
 
-`mkconvert` is one API over many Markdown -> HTML parsers (Rust: comrak, pyromark, mordant,
-markdown-it-pyrs (deprecated); C: cmarkgfm; Python: mistune, markdown-it-py, marko, markdown2,
-Python-Markdown) and three HTML -> Markdown converters (htmd, html-to-markdown, markdownify).
+`mkconvert` is one API over many Markdown -> HTML parsers (Rust: comrak, pyromark, mordant;
+C: cmarkgfm; Python: mistune, markdown-it-py, marko, markdown2, Python-Markdown) and three HTML -> Markdown converters (htmd, html-to-markdown, markdownify).
 A common, typed option model maps onto every backend; each backend adds its own keyword-only
 options. Every backend is an optional extra.
 
@@ -98,10 +97,7 @@ the weekly run the full one. Pre-commit hooks run ruff/ty on commit and pytest o
 - Copier-managed project (`.copier-answers.yml`, template `copier-phil65`). Don't hand-edit
   template-owned files/sections; add dependencies below the `# Only add below (Copier)` markers.
   ruff/ty versions are pinned in the `lint` group by the template, don't bump them here.
-- `markdown_it_pyrs` is deprecated (remove in 3.0): 0.4.0 is unmaintained, has wheels only up
-  to cp312 and segfaults when built for 3.14+, so its extra is limited to
-  `python_version < '3.14'` (ty is told via `[tool.ty.analysis] allowed-unresolved-imports`).
-  The parser warns (`DeprecationWarning`) and comes last in the registry.
+- markdown-it-pyrs was removed in 3.0 (unmaintained, no wheels after cp312, segfaults on 3.14+).
 - comrak >= 0.0.16 and pyromark >= 0.10.6 have wheels for 3.14 and 3.15 (incl. free-threaded).
 - markdown-it-py needs >= 4.1 (built-in task lists / alerts); autolinks, footnotes, heading
   ids, math and definition lists come from mdit-py-plugins (>= 0.6 for `gfm_autolink`).
@@ -111,8 +107,7 @@ the weekly run the full one. Pre-commit hooks run ruff/ty on commit and pytest o
 - mistune and marko heading ids are deduplicated by mkconvert (`_add_heading_ids` hook,
   `_UniqueHeadingIdsMixin`): upstream repeats the slug.
 - `comrak>=0.0.15` is required: heading ids are set via `header_id_prefix` (string prefix).
-- pyromark cannot escape raw HTML, autolink or add heading ids; markdown-it-pyrs has no
-  `disable()`, so the parser starts from the `zero` preset and enables CommonMark rules.
+- pyromark cannot escape raw HTML, autolink or add heading ids natively.
 - `mordant` (0.11.0): ships `cp311-abi3` wheels (works on 3.14+). Revisit when upgraded:
   - `supports_iter` is `False` because leaf `Node` objects (`Text`, `CodeSpan`, `HtmlBlock`,
     `RawHtml`, `Math`) return `""` for `.text` (only container nodes populate `.text`).

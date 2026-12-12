@@ -59,8 +59,6 @@ htmd-py = ["htmd-py>=0.1.2"]
 html-to-markdown = ["html-to-markdown>=4.0.3"]
 markdown = ["markdown>=3.11.4", "pymdown-extensions>=13.1.2"]
 markdown-it-py = ["markdown-it-py>=4.3", "mdit-py-plugins>=0.7"]
-# Deprecated: remove in 3.0 (unmaintained upstream, 0.4.0 has no wheels for 3.13+, segfaults on 3.14+)
-markdown_it_pyrs = ["markdown_it_pyrs; python_version < '3.14'"]
 markdown2 = ["markdown2>=2.5.6"]
 markdownify = ["markdownify>=1.2.4"]
 marko = ["marko>=2.2.6"]
@@ -320,8 +318,7 @@ include = ["src"]
 [tool.ty.analysis]
 # Optional dependencies that are not always installed, e.g. "numpy", "numpy.**".
 # Unresolved imports are errors otherwise, so broken imports are caught.
-# The markdown_it_pyrs extra is not installed on Python 3.14+ (0.4.0 segfaults there).
-allowed-unresolved-imports = ["markdown_it_pyrs", "markdown_it_pyrs.**"]
+allowed-unresolved-imports = []
 
 [tool.ty.rules]
 # Narrowing an overridden class attribute (e.g. pydantic discriminators,

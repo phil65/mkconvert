@@ -150,7 +150,7 @@ class MarkdownParser(Backend[MarkdownOptions]):
         """Yield parsed Markdown events for `text`.
 
         Only supported by parsers with `supports_iter = True` (`pyromark`, `mistune`,
-        `markdown-it-py`, `marko`, `python-markdown`, `markdown-it-pyrs`).
+        `markdown-it-py`, `marko`, `python-markdown`).
 
         Raises:
             NotImplementedError: This parser does not expose an event/AST API.

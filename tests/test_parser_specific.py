@@ -1,7 +1,6 @@
 """Parser-specific options."""
 
 from concurrent.futures import ThreadPoolExecutor
-import contextlib
 
 import pytest
 
@@ -37,24 +36,6 @@ def test_pyromark_heading_attributes() -> None:
         "# Title {#custom}\n", parser="pyromark", heading_attributes=True
     )
     assert "{#custom}" in to_html("# Title {#custom}\n", parser="pyromark")
-
-
-def test_markdown_it_pyrs_is_deprecated() -> None:
-    from mkconvert import MarkdownItPyrsParser, MissingDependencyError
-
-    # Not installable on Python >= 3.13: the warning comes before the dependency check.
-    with (
-        pytest.warns(DeprecationWarning, match=r"removed in mkconvert 3\.0.*markdown-it-py"),
-        contextlib.suppress(MissingDependencyError),
-    ):
-        MarkdownItPyrsParser()
-
-
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")
-def test_markdown_it_pyrs_xhtml() -> None:
-    _need("markdown_it_pyrs")
-    assert "<hr />" in to_html("---\n", parser="markdown-it-pyrs")
-    assert "<hr>" in to_html("---\n", parser="markdown-it-pyrs", xhtml=False)
 
 
 def test_markdown_it_py_specific() -> None:
