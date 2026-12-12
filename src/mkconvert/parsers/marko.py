@@ -209,7 +209,8 @@ def _leaf_element(el: Any, *, hard_breaks: bool) -> ev.Event | None:
     return event
 
 
-def _walk_element(el: Any, *, hard_breaks: bool) -> Iterator[ev.Event]:
+def _walk_element(el: Any, *, hard_breaks: bool, tight: bool = False) -> Iterator[ev.Event]:
+    """Walk marko's tree; `tight`: `el` is a list item (or its child) in a tight list."""
     name = type(el).__name__
     children = getattr(el, "children", None)
 
@@ -258,7 +259,9 @@ def _walk_element(el: Any, *, hard_breaks: bool) -> Iterator[ev.Event]:
         "Strikethrough": ev.Strikethrough(),
         "TableRow": ev.TableRow(),
     }
-    if name in simple_tags:
+    if name == "Paragraph" and tight:
+        tag = None  # no Paragraph events in tight list items, as in pulldown-cmark
+    elif name in simple_tags:
         tag = simple_tags[name]
     elif name in ("Heading", "SetextHeading"):
         tag = ev.Heading(level=int(getattr(el, "level", 1)))
@@ -289,10 +292,25 @@ def _walk_element(el: Any, *, hard_breaks: bool) -> Iterator[ev.Event]:
 
     if tag is not None:
         yield ev.Start(tag)
+    child_events: Iterator[ev.Event] = (
+        event
+        for child in (children if isinstance(children, list) else ())
+        for event in _walk_element(
+            child,
+            hard_breaks=hard_breaks,
+            tight=bool(getattr(el, "tight", False))
+            if name == "List"
+            else tight and name == "ListItem",
+        )
+    )
     if name == "Paragraph" and (checked := getattr(el, "checked", None)) is not None:
         yield ev.TaskListMarker(bool(checked))
-    if isinstance(children, list):
-        for child in children:
-            yield from _walk_element(child, hard_breaks=hard_breaks)
+        # the text after the marker starts with the space that separates it
+        first = next(child_events, None)
+        if isinstance(first, ev.Text):
+            first = ev.Text(first.text.lstrip()) if first.text.strip() else None
+        if first is not None:
+            yield first
+    yield from child_events
     if tag is not None:
         yield ev.End(tag)

@@ -349,3 +349,15 @@ def test_heading_attribute_and_wikilink_events(parser_cls: type[MarkdownParser])
         assert ev.Heading(level=1, id="custom") in starts
     if options.wikilinks:
         assert any(isinstance(t, ev.Link) and "Page" in t.url for t in starts)
+
+
+def test_tight_list_items_have_no_paragraphs(parser_cls: type[MarkdownParser]) -> None:
+    if not parser_cls.supports_iter or "task_lists" not in parser_cls.supported_options:
+        pytest.skip()
+    md = parser_cls(MarkdownOptions(task_lists=True))
+    tight = list(md.iter_events("- [x] done\n- todo\n"))
+    assert ev.Start(ev.Paragraph()) not in tight
+    assert tight[2:4] == [ev.TaskListMarker(checked=True), ev.Text("done")]
+    loose = list(md.iter_events("- [x] done\n\n- todo\n"))
+    assert loose.count(ev.Start(ev.Paragraph())) == 2  # noqa: PLR2004
+    assert ev.Text("done") in loose

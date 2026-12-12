@@ -61,8 +61,6 @@ your own documents.
 
 ### marko (2.2.6)
 
-- `iter_events` reports a `Paragraph` inside tight list items (other parsers don't), and the
-  text after a task list marker keeps its leading space (`" done"`).
 - Not supported: `math`, `definition_lists`, `smart_punctuation`, `superscript`,
   `subscript`, `mark`, `heading_attributes`, `wikilinks`.
 - Its own heading ids slug the escaped HTML and change when `python-slugify` is installed;
