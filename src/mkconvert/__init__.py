@@ -40,6 +40,7 @@ from mkconvert.converters import (
 )
 from mkconvert.formatters import ComrakFormatter, MarkdownFormatter, MdformatFormatter
 from mkconvert import events
+from mkconvert.document import Document, TocEntry, extract_headings
 from mkconvert.api import (
     format_markdown,
     get_converter,
@@ -55,6 +56,7 @@ from mkconvert.api import (
     register_converter,
     register_formatter,
     register_parser,
+    render,
     to_html,
     to_markdown,
 )
@@ -66,6 +68,7 @@ __all__ = [
     "CmarkgfmParser",
     "ComrakFormatter",
     "ComrakParser",
+    "Document",
     "Event",
     "HtmdConverter",
     "HtmlToMarkdownConverter",
@@ -87,10 +90,12 @@ __all__ = [
     "PyromarkParser",
     "PythonMarkdownParser",
     "Tag",
+    "TocEntry",
     "UnsupportedOptionError",
     "UnsupportedOptionWarning",
     "__version__",
     "events",
+    "extract_headings",
     "extract_title",
     "format_markdown",
     "get_converter",
@@ -107,6 +112,7 @@ __all__ = [
     "register_converter",
     "register_formatter",
     "register_parser",
+    "render",
     "sanitize",
     "split_front_matter",
     "to_html",

@@ -72,6 +72,7 @@ mistune = ["mistune>=3.4"]
 mordant = ["mordant>=0.11"]
 nh3 = ["nh3>=0.3.8"]
 pyromark = ["pyromark>=0.10.9"]
+yaml = ["pyyaml>=6.0"]
 
 [dependency-groups]
 dev = [

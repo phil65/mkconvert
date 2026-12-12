@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 
     from mkconvert._core import OnUnsupported
     from mkconvert.converters import HtmlToMarkdownConverter, HtmlToMarkdownOptions
+    from mkconvert.document import Document
     from mkconvert.events import Event, Span
     from mkconvert.formatters import MarkdownFormatter
     from mkconvert.parsers import MarkdownOptions, MarkdownParser
@@ -39,6 +40,28 @@ def to_html(
     """
     md = get_parser(parser, options, on_unsupported=on_unsupported, **parser_options)
     return md.convert(text)
+
+
+def render(
+    text: str,
+    *,
+    parser: str | None = None,
+    options: MarkdownOptions | None = None,
+    on_unsupported: OnUnsupported = "warn",
+    **parser_options: Any,
+) -> Document:
+    """Convert Markdown to a `Document`: the HTML with front matter, title and headings.
+
+    Args:
+        text: Markdown source.
+        parser: Parser name (see `list_parsers`); `None` uses the first installed one.
+        options: Common options; `None` for plain CommonMark.
+        on_unsupported: What to do with options the parser cannot honour:
+            `"warn"`, `"raise"` or `"ignore"`.
+        parser_options: Parser-specific options, see the parser class.
+    """
+    md = get_parser(parser, options, on_unsupported=on_unsupported, **parser_options)
+    return md.render(text)
 
 
 def iter_events(

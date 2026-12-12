@@ -40,7 +40,7 @@ class SlugRegistry:
         return slug
 
 
-_HEADING = re.compile(r"<h([1-6])(\s[^>]*)?>(.*?)</h\1\s*>", re.S | re.I)
+HEADING_RE = re.compile(r"<h([1-6])(\s[^>]*)?>(.*?)</h\1\s*>", re.S | re.I)
 _ID_ATTR = re.compile(r"""\sid\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
 # Footnote references (`<sup><a href="#fn1">1</a></sup>` and the like) are not heading text.
 _SUP = re.compile(r"<sup\b[^>]*>.*?</sup>", re.S | re.I)
@@ -75,7 +75,7 @@ def assign_heading_ids(html: str, slugify: Slugify) -> str:
             attrs = f' id="{slug}"{attrs}'
         return f"<h{level}{attrs}>{inner}</h{level}>"
 
-    return _HEADING.sub(replace, html)
+    return HEADING_RE.sub(replace, html)
 
 
 def _event_text(event: ev.Event) -> str:

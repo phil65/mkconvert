@@ -8,6 +8,7 @@ import re
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from mkconvert._core import Backend, Options
+from mkconvert.document import Document
 from mkconvert.events import Span
 from mkconvert.slugs import Slugify, assign_event_ids, assign_heading_ids
 from mkconvert.utils import split_front_matter
@@ -133,12 +134,17 @@ class MarkdownParser(Backend[MarkdownOptions]):
 
     def convert(self, text: str) -> str:
         """Convert Markdown `text` to HTML."""
+        return self.render(text).html
+
+    def render(self, text: str) -> Document:
+        """Convert Markdown `text` to a `Document`: HTML, front matter, title, headings."""
+        front_matter = None
         if self.options.front_matter:
-            _, text = split_front_matter(text)
+            front_matter, text = split_front_matter(text)
         html = self._render(text)
         if self.options.heading_ids and self.options.slugify is not None:
             html = assign_heading_ids(html, self.options.slugify)
-        return html
+        return Document(html=html, front_matter=front_matter)
 
     def iter_events(self, text: str) -> Iterator[Event]:
         """Yield parsed Markdown events for `text`.

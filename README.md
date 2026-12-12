@@ -38,7 +38,7 @@ pip install "mkconvert[pyromark,htmd-py]"  # pulldown-cmark parser + Rust HTML -
 Parser extras: `comrak`, `pyromark`, `mordant`, `cmarkgfm`, `mistune`, `markdown-it-py`
 (markdown-it-py + mdit-py-plugins), `marko`, `markdown2`, `markdown` (Python-Markdown +
 pymdown-extensions), and the deprecated `markdown_it_pyrs`.
-HTML → Markdown: `htmd-py`, `html-to-markdown`, `markdownify`. Markdown formatting: `comrak`,
+HTML → Markdown: `htmd-py`, `html-to-markdown`, `markdownify`. Front matter as YAML: `yaml`. Markdown formatting: `comrak`,
 `mdformat` (mdformat + GFM, footnote, deflist and alert plugins). Sanitizing: `nh3`.
 
 | Parser | Python 3.14 | Python 3.15 | Notes |
@@ -245,11 +245,30 @@ for event, span in iter_events_with_spans(text, parser="pyromark"):
         print(span.lines(text), event.info)
 ```
 
+## Documents
+
+`render` returns a `Document`: the HTML plus what a page around it needs.
+
+```python
+from mkconvert import MarkdownOptions, github_slug, render
+
+doc = render(text, options=MarkdownOptions(heading_ids=True, slugify=github_slug))
+doc.html  # same as to_html(...); str(doc) too
+doc.front_matter  # raw front matter block, or None
+doc.metadata  # front matter parsed as YAML (`mkconvert[yaml]`), {} without one
+doc.title  # text of the first <h1>
+doc.headings  # [TocEntry(level=1, text="Intro", id="intro"), ...]
+doc.toc  # the same headings nested: each holds the lower-level ones as children
+```
+
+`MarkdownParser.render` does the same for a configured parser.
+
 ## Helpers
 
 - `sanitize(html, extra_attributes=None, **nh3_options)`: clean HTML with nh3, e.g.
   `sanitize(html, extra_attributes={"*": {"id", "class"}})` to keep heading ids and code classes.
 - `extract_title(html)`: text of the first `<h1>`, or `None`.
+- `extract_headings(html)`: all headings as `TocEntry(level, text, id)`.
 - `split_front_matter(text)`: `(front_matter, body)` for a leading `---` block.
 
 ## Custom parsers
