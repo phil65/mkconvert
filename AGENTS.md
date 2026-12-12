@@ -95,6 +95,9 @@ the weekly run the full one. Pre-commit hooks run ruff/ty on commit and pytest o
 
 ## Pitfalls
 
+User-facing backend differences live in `docs/quirks.md` (linked from the README): keep it in
+sync when a backend changes behaviour or an upgrade fixes a quirk.
+
 - Copier-managed project (`.copier-answers.yml`, template `copier-phil65`). Don't hand-edit
   template-owned files/sections; add dependencies below the `# Only add below (Copier)` markers.
   ruff/ty versions are pinned in the `lint` group by the template, don't bump them here.

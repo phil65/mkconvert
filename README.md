@@ -49,7 +49,8 @@ HTML → Markdown: `htmd-py`, `html-to-markdown`, `markdownify`. Front matter as
 | mistune, markdown-it-py, marko, markdown2, Python-Markdown | ✓ | ✓ | pure Python |
 
 Which parser fits which Markdown dialect, and how fast they are on real documentation:
-see [Parsers by dialect](https://phil65.github.io/mkconvert/parsers/).
+see [Parsers by dialect](https://phil65.github.io/mkconvert/parsers/). What differs between the
+backends despite the common options: [Known quirks](https://phil65.github.io/mkconvert/quirks/).
 
 ## Quickstart
 
