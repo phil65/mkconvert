@@ -35,6 +35,7 @@ from mkconvert.converters import (
     HtmdConverter,
     HtmlToMarkdownConverter,
     HtmlToMarkdownOptions,
+    HtmlToMarkdownRsConverter,
     MarkdownifyConverter,
 )
 from mkconvert import events
@@ -62,6 +63,7 @@ __all__ = [
     "HtmdConverter",
     "HtmlToMarkdownConverter",
     "HtmlToMarkdownOptions",
+    "HtmlToMarkdownRsConverter",
     "Markdown2Parser",
     "MarkdownItPyParser",
     "MarkdownItPyrsParser",

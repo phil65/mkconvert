@@ -38,7 +38,7 @@ pip install "mkconvert[pyromark,htmd-py]"  # pulldown-cmark parser + Rust HTML -
 Parser extras: `comrak`, `pyromark`, `mordant`, `cmarkgfm`, `mistune`, `markdown-it-py`
 (markdown-it-py + mdit-py-plugins), `marko`, `markdown2`, `markdown` (Python-Markdown +
 pymdown-extensions), and the deprecated `markdown_it_pyrs`.
-HTML → Markdown: `htmd-py`, `markdownify`. Sanitizing: `nh3`.
+HTML → Markdown: `htmd-py`, `html-to-markdown`, `markdownify`. Sanitizing: `nh3`.
 
 | Parser | Python 3.14 | Python 3.15 | Notes |
 |---|:-:|:-:|---|
@@ -146,19 +146,24 @@ md = to_markdown(
 )
 ```
 
-| Option | htmd | markdownify |
-|---|:-:|:-:|
-| `heading_style` (`"atx"`, `"setext"`) | ✓ | ✓ |
-| `bullet_marker` (`"-"`, `"*"`) | ✓ | ✓ |
-| `emphasis_marker` (`"*"`, `"_"`) | – | ✓ |
-| `code_block_style` (`"fenced"`, `"indented"`) | ✓ | – |
-| `code_fence` (`` "```" ``, `"~~~"`) | ✓ | – |
-| `line_break` (`"spaces"`, `"backslash"`) | ✓ | ✓ |
-| `link_style` (`"inline"`, `"reference"`) | ✓ | – |
-| `skip_tags` | ✓ | ✓ |
+| Option | htmd | html-to-markdown | markdownify |
+|---|:-:|:-:|:-:|
+| `heading_style` (`"atx"`, `"setext"`) | ✓ | ✓ | ✓ |
+| `bullet_marker` (`"-"`, `"*"`) | ✓ | ✓ | ✓ |
+| `emphasis_marker` (`"*"`, `"_"`) | – | ✓ | ✓ |
+| `code_block_style` (`"fenced"`, `"indented"`) | ✓ | ✓ | – |
+| `code_fence` (`` "```" ``, `"~~~"`) | ✓ | ✓ | – |
+| `line_break` (`"spaces"`, `"backslash"`) | ✓ | ✓ | ✓ |
+| `link_style` (`"inline"`, `"reference"`) | ✓ | ✓ | – |
+| `skip_tags` | ✓ | ✓ | ✓ |
 
 Converter-specific options: htmd: `hr_style`, `link_reference_style`, `preformatted_code`,
-`ul_bullet_spacing`, `ol_number_spacing`, `translation_mode`; markdownify: `bullets`,
+`ul_bullet_spacing`, `ol_number_spacing`, `translation_mode`; html-to-markdown: `bullets`,
+`autolinks`, `code_language`, `escape_asterisks`, `escape_underscores`, `escape_misc`,
+`sub_symbol`, `sup_symbol`, `highlight_style`, `wrap`, `wrap_width`, `list_indent_width`,
+`compact_tables`, `br_in_tables`, `keep_inline_images_in`, `strip_tags`, `preserve_tags`,
+`exclude_selectors` (CSS), `base_url`, `hidden_content`, `output_format` (`"markdown"`,
+`"djot"`, `"plain"`); markdownify: `bullets`,
 `strip`, `convert`, `autolinks`, `default_title`, `code_language`, `code_language_callback`,
 `escape_asterisks`, `escape_underscores`, `escape_misc`, `sub_symbol`, `sup_symbol`,
 `table_infer_header`, `wrap`, `wrap_width`, `strip_document`, `strip_pre`,

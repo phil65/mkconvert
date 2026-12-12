@@ -45,7 +45,7 @@ def test_list_parsers() -> None:
 
 
 def test_list_converters() -> None:
-    assert list_converters() == ["htmd", "markdownify"]
+    assert list_converters() == ["htmd", "html-to-markdown", "markdownify"]
 
 
 def test_unknown_name() -> None:

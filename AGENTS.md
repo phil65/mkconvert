@@ -2,11 +2,11 @@
 
 ## Overview
 
-`mkconvert` is one API over many Markdown -> HTML parsers (Rust: comrak, pyromark,
+`mkconvert` is one API over many Markdown -> HTML parsers (Rust: comrak, pyromark, mordant,
 markdown-it-pyrs (deprecated); C: cmarkgfm; Python: mistune, markdown-it-py, marko, markdown2,
-Python-Markdown) and two
-HTML -> Markdown converters (htmd, markdownify). A common, typed option model maps onto every
-backend; each backend adds its own keyword-only options. Every backend is an optional extra.
+Python-Markdown) and three HTML -> Markdown converters (htmd, html-to-markdown, markdownify).
+A common, typed option model maps onto every backend; each backend adds its own keyword-only
+options. Every backend is an optional extra.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ backend; each backend adds its own keyword-only options. Every backend is an opt
   options it can set to a non-default value. `parsers/__init__.py` holds the registry; its
   order is the preference when no parser is named.
 - `src/mkconvert/converters/`: same pattern for HTML -> Markdown (`HtmlToMarkdownOptions`,
-  `HtmlToMarkdownConverter`, `htmd.py`, `markdownify.py`).
+  `HtmlToMarkdownConverter`, `htmd.py`, `html_to_markdown.py`, `markdownify.py`).
 - `src/mkconvert/api.py`: `to_html`, `to_markdown`, `get_parser`, `get_converter`,
   `get_*_class`, `list_*`, `register_*`.
 - `src/mkconvert/utils.py`: `split_front_matter`, `extract_title` (stdlib `HTMLParser`),
@@ -102,4 +102,8 @@ the weekly run the full one. Pre-commit hooks run ruff/ty on commit and pytest o
     `&quot;quoted&quot;` instead of curly quotes.
   - `mordant/__init__.pyi` omits `GfmFeature` enum members and `GfmOptions.none()`, so
     `parsers/mordant.py` uses targeted `# ty: ignore[missing-attribute]`.
+- html-to-markdown (>= 4.0): the class is `HtmlToMarkdownRsConverter` (`HtmlToMarkdownConverter`
+  is the base class). `convert()` returns a `ConversionResult`; `extract_metadata` is turned
+  off since only `.content` is used. Its own defaults don't escape `*` / `_`; mkconvert turns
+  both on (as markdownify does) so the output round-trips.
 - `schemez` is an intentionally kept (unused) dependency; deptry ignores it.

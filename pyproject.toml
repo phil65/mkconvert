@@ -53,6 +53,7 @@ Source = "https://github.com/phil65/mkconvert"
 cmarkgfm = ["cmarkgfm>=2025.10.22"]
 comrak = ["comrak>=0.0.16"]
 htmd-py = ["htmd-py>=0.1.2"]
+html-to-markdown = ["html-to-markdown>=4.0.3"]
 markdown = ["markdown>=3.11.4", "pymdown-extensions>=13.1.2"]
 markdown-it-py = ["markdown-it-py>=4.3", "mdit-py-plugins>=0.7"]
 # Deprecated: remove in 3.0 (unmaintained upstream, 0.4.0 has no wheels for 3.13+, segfaults on 3.14+)

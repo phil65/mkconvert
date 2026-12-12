@@ -84,6 +84,22 @@ def test_htmd_specific() -> None:
     assert "* * *" in to_markdown("<hr>", converter="htmd", hr_style="asterisks")
 
 
+def test_html_to_markdown_specific() -> None:
+    pytest.importorskip("html_to_markdown")
+    name = "html-to-markdown"
+    assert to_markdown("<p>a*b_c</p>", converter=name) == "a\\*b\\_c\n"
+    assert to_markdown("<p>a*b</p>", converter=name, escape_asterisks=False) == "a*b\n"
+    html = '<p>keep</p><div class="ad">drop</div><p><mark>m</mark> <a href="/x">l</a></p>'
+    md = to_markdown(html, converter=name, exclude_selectors=[".ad"], base_url="https://e.org")
+    assert "drop" not in md
+    assert "==m==" in md
+    assert "(https://e.org/x)" in md
+    assert to_markdown("<p><b>x</b></p>", converter=name, output_format="plain") == "x\n"
+    nested = "<ul><li>a<ul><li>b</li></ul></li></ul>"
+    assert to_markdown(nested, converter=name) == "- a\n  - b\n"
+    assert "  + b" in to_markdown(nested, converter=name, bullets="-+")
+
+
 def test_markdownify_specific() -> None:
     pytest.importorskip("markdownify")
     md = to_markdown("<pre><code>x</code></pre>", converter="markdownify", code_language="py")
