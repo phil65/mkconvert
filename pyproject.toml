@@ -61,6 +61,13 @@ markdown_it_pyrs = ["markdown_it_pyrs; python_version < '3.14'"]
 markdown2 = ["markdown2>=2.5.6"]
 markdownify = ["markdownify>=1.2.4"]
 marko = ["marko>=2.2.6"]
+mdformat = [
+  "mdformat>=1.0",
+  "mdformat-deflist>=0.1.4",
+  "mdformat-footnote>=0.1.3",
+  "mdformat-gfm>=1.0",
+  "mdformat-gfm-alerts>=2.1",
+]
 mistune = ["mistune>=3.4"]
 mordant = ["mordant>=0.11"]
 nh3 = ["nh3>=0.3.8"]
@@ -104,8 +111,16 @@ exclude_lines = [
 ]
 
 [tool.deptry.per_rule_ignores]
-# schemez: kept on purpose; pymdown-extensions: loaded by name as Markdown extensions.
-DEP002 = ["schemez", "pymdown-extensions"]
+# schemez: kept on purpose; pymdown-extensions / mdformat plugins: loaded by name as
+# Markdown / mdformat extensions.
+DEP002 = [
+  "schemez",
+  "pymdown-extensions",
+  "mdformat-deflist",
+  "mdformat-footnote",
+  "mdformat-gfm",
+  "mdformat-gfm-alerts",
+]
 
 [tool.mknodes]
 allowed-commit-types = [

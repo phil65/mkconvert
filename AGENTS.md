@@ -30,8 +30,12 @@ options. Every backend is an optional extra.
   order is the preference when no parser is named.
 - `src/mkconvert/converters/`: same pattern for HTML -> Markdown (`HtmlToMarkdownOptions`,
   `HtmlToMarkdownConverter`, `htmd.py`, `html_to_markdown.py`, `markdownify.py`).
-- `src/mkconvert/api.py`: `to_html`, `to_markdown`, `get_parser`, `get_converter`,
-  `get_*_class`, `list_*`, `register_*`.
+- `src/mkconvert/formatters/__init__.py`: Markdown -> Markdown (`format_markdown`).
+  `MarkdownFormatter` takes `MarkdownOptions` (which syntax to recognize; render-only options
+  are dropped in `unsupported()`) and keeps front matter verbatim; `ComrakFormatter`
+  (`render_commonmark`), `MdformatFormatter` (mdformat + plugins).
+- `src/mkconvert/api.py`: `to_html`, `to_markdown`, `format_markdown`, `get_parser`,
+  `get_converter`, `get_formatter`, `get_*_class`, `list_*`, `register_*`.
 - `src/mkconvert/utils.py`: `split_front_matter`, `extract_title` (stdlib `HTMLParser`),
   `sanitize` (nh3).
 - `benchmark/bench.py` + `benchmark/cases/*.txt`: parser speed comparison (not shipped).
@@ -45,6 +49,7 @@ options. Every backend is an optional extra.
 | Add a Markdown backend | new `src/mkconvert/parsers/<name>.py`, register in `parsers/__init__.py`, export in `__init__.py`, add an extra in `pyproject.toml`, README table |
 | Add a common option | field on `MarkdownOptions`, map it in every parser that can, add to their `supported_options`, add a case to `tests/test_parsers.py::CASES` |
 | HTML -> Markdown | `src/mkconvert/converters/` |
+| Markdown formatting | `src/mkconvert/formatters/__init__.py` |
 | Tests | `tests/` (`conftest.py` parametrizes over all registered backends, skipping missing ones) |
 | CI | `.github/workflows/build.yml`, `.github/workflows/documentation.yml` |
 
@@ -106,4 +111,8 @@ the weekly run the full one. Pre-commit hooks run ruff/ty on commit and pytest o
   is the base class). `convert()` returns a `ConversionResult`; `extract_metadata` is turned
   off since only `.content` is used. Its own defaults don't escape `*` / `_`; mkconvert turns
   both on (as markdownify does) so the output round-trips.
+- mdformat: `mdformat-deflist` escapes a leading `~` (its definition marker), so `~~strike~~`
+  at the start of a paragraph gets `\~~` when `definition_lists` is on. No dollar-math plugin
+  works with mdformat 1.x, so `math` is unsupported. comrak's formatter puts
+  `<!-- end list -->` between a list and a following block.
 - `schemez` is an intentionally kept (unused) dependency; deptry ignores it.

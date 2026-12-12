@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING, Any
 
-from mkconvert import converters, parsers
+from mkconvert import converters, formatters, parsers
 from mkconvert._core import MissingDependencyError
 
 
@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from mkconvert._core import OnUnsupported
     from mkconvert.converters import HtmlToMarkdownConverter, HtmlToMarkdownOptions
     from mkconvert.events import Event, Span
+    from mkconvert.formatters import MarkdownFormatter
     from mkconvert.parsers import MarkdownOptions, MarkdownParser
 
 
@@ -151,6 +152,30 @@ def to_markdown(
     return conv.convert(html)
 
 
+def format_markdown(
+    text: str,
+    *,
+    formatter: str | None = None,
+    options: MarkdownOptions | None = None,
+    on_unsupported: OnUnsupported = "warn",
+    **formatter_options: Any,
+) -> str:
+    """Normalize Markdown source (list markers, emphasis, fences, tables, ...).
+
+    Args:
+        text: Markdown source.
+        formatter: Formatter name (see `list_formatters`); `None` uses the first
+            installed one.
+        options: Which syntax extensions to recognize, e.g. `MarkdownOptions.gfm()`
+            to keep tables; `None` for plain CommonMark. Render-only options are ignored.
+        on_unsupported: What to do with options the formatter cannot honour:
+            `"warn"`, `"raise"` or `"ignore"`.
+        formatter_options: Formatter-specific options, e.g. `wrap=80`.
+    """
+    fmt = get_formatter(formatter, options, on_unsupported=on_unsupported, **formatter_options)
+    return fmt.convert(text)
+
+
 def get_parser(
     name: str | None = None,
     options: MarkdownOptions | None = None,
@@ -185,6 +210,24 @@ def get_converter(
     """
     cls = converters.registry.get(name)
     return cls(options, on_unsupported=on_unsupported, **converter_options)
+
+
+def get_formatter(
+    name: str | None = None,
+    options: MarkdownOptions | None = None,
+    *,
+    on_unsupported: OnUnsupported = "warn",
+    **formatter_options: Any,
+) -> MarkdownFormatter:
+    """Create the formatter registered as `name` (`None`: the first installed one).
+
+    Raises:
+        ValueError: Unknown formatter name.
+        MissingDependencyError: The formatter's package is not installed.
+        UnsupportedOptionError: See `on_unsupported`.
+    """
+    cls = formatters.registry.get(name)
+    return cls(options, on_unsupported=on_unsupported, **formatter_options)
 
 
 def get_parser_class(name: str) -> type[MarkdownParser]:
@@ -223,6 +266,21 @@ def list_converters(*, available_only: bool = False) -> list[str]:
         available_only: Only converters whose package is installed.
     """
     return converters.registry.names(available_only=available_only)
+
+
+def list_formatters(*, available_only: bool = False) -> list[str]:
+    """Names of the registered Markdown formatters, in order of preference.
+
+    Args:
+        available_only: Only formatters whose package is installed.
+    """
+    return formatters.registry.names(available_only=available_only)
+
+
+def register_formatter[T: type[MarkdownFormatter]](cls: T) -> T:
+    """Register a `MarkdownFormatter` subclass under its `name` (usable as decorator)."""
+    formatters.registry.register(cls)
+    return cls
 
 
 def register_parser[T: type[MarkdownParser]](cls: T) -> T:

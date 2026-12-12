@@ -38,7 +38,8 @@ pip install "mkconvert[pyromark,htmd-py]"  # pulldown-cmark parser + Rust HTML -
 Parser extras: `comrak`, `pyromark`, `mordant`, `cmarkgfm`, `mistune`, `markdown-it-py`
 (markdown-it-py + mdit-py-plugins), `marko`, `markdown2`, `markdown` (Python-Markdown +
 pymdown-extensions), and the deprecated `markdown_it_pyrs`.
-HTML → Markdown: `htmd-py`, `html-to-markdown`, `markdownify`. Sanitizing: `nh3`.
+HTML → Markdown: `htmd-py`, `html-to-markdown`, `markdownify`. Markdown formatting: `comrak`,
+`mdformat` (mdformat + GFM, footnote, deflist and alert plugins). Sanitizing: `nh3`.
 
 | Parser | Python 3.14 | Python 3.15 | Notes |
 |---|:-:|:-:|---|
@@ -168,6 +169,30 @@ Converter-specific options: htmd: `hr_style`, `link_reference_style`, `preformat
 `escape_asterisks`, `escape_underscores`, `escape_misc`, `sub_symbol`, `sup_symbol`,
 `table_infer_header`, `wrap`, `wrap_width`, `strip_document`, `strip_pre`,
 `keep_inline_images_in`, `bs4_options`.
+
+## Formatting Markdown
+
+`format_markdown` normalizes Markdown source: list markers, emphasis and strong markers,
+headings, code fences, table pipes. The common options say which syntax extensions to
+recognize (so `MarkdownOptions.gfm()` keeps tables, task lists and strikethrough);
+render-only options (`heading_ids`, `hard_breaks`, `smart_punctuation`, `raw_html`) are
+ignored, and a front matter block is kept verbatim.
+
+```python
+from mkconvert import MarkdownOptions, format_markdown
+
+md = format_markdown("Title\n=====\n\n* a\n* b\n", options=MarkdownOptions.gfm())
+# "# Title\n\n- a\n- b\n"
+md = format_markdown(text, formatter="mdformat", wrap=80, number=True)
+```
+
+| Formatter | Extra | Options | Notes |
+|---|---|---|---|
+| `comrak` | `comrak` | `wrap`, `list_style` | Rust, fast; all extension options |
+| `mdformat` | `mdformat` | `wrap`, `number`, `end_of_line`, `extensions` | no `math`; aligns table columns |
+
+A nice pair with HTML → Markdown: `format_markdown(to_markdown(html))` gives the same
+Markdown style whatever converter produced it.
 
 ## Event stream
 
