@@ -87,8 +87,8 @@ other. Results keep the input order; `workers=` overrides the thread count.
 
 ```python
 parser = mkconvert.get_parser("pyromark", MarkdownOptions.gfm())
-pages = parser.convert_many(texts)               # threads: pyromark releases the GIL
-pages = parser.convert_many(texts, workers=1)    # sequential
+pages = parser.convert_many(texts)  # threads: pyromark releases the GIL
+pages = parser.convert_many(texts, workers=1)  # sequential
 ```
 
 Without `parser=`, the first installed parser is used, in this order: comrak, pyromark,
@@ -147,7 +147,7 @@ to_html("# Ünïcode & Co\n\n# Ünïcode & Co", parser="pyromark", options=optio
 ```
 
 `raw_html=False` keeps raw HTML out of the output, but it is no sanitizer. For untrusted input
-run the result through `mkconvert.sanitize(html)` (nh3).
+run the result through `mkconvert.sanitize(html, preset="markdown")` (nh3).
 
 ## Parser-specific options
 
@@ -278,8 +278,12 @@ doc.toc  # the same headings nested: each holds the lower-level ones as children
 
 ## Helpers
 
-- `sanitize(html, extra_attributes=None, **nh3_options)`: clean HTML with nh3, e.g.
-  `sanitize(html, extra_attributes={"*": {"id", "class"}})` to keep heading ids and code classes.
+- `sanitize(html, preset="default", extra_attributes=None, **nh3_options)`: clean HTML with
+  nh3. nh3's defaults drop ids, classes, link titles and task list checkboxes;
+  `preset="markdown"` keeps what Markdown parsers produce (heading and footnote ids, code
+  language and alert classes, titles, checkboxes as disabled `<input type="checkbox">`,
+  table alignment with only `text-align` styles) and still removes scripts, event handlers
+  and `javascript:` URLs. `extra_attributes={"span": {"lang"}}` and nh3 options adjust either.
 - `extract_title(html)`: text of the first `<h1>`, or `None`.
 - `extract_headings(html)`: all headings as `TocEntry(level, text, id)`.
 - `split_front_matter(text)`: `(front_matter, body)` for a leading `---` block.

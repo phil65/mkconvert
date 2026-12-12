@@ -88,7 +88,7 @@ def _cmd_html(args: argparse.Namespace) -> int:
     if args.sanitize:
         from mkconvert.utils import sanitize
 
-        html = sanitize(html)
+        html = sanitize(html, preset="markdown")
     _write(html, args.output)
     return 0
 
@@ -251,7 +251,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("file", nargs="?", default="-", help="Markdown file (default: stdin)")
     p.add_argument("-p", "--parser", help="parser name (default: first installed)")
     p.add_argument("-o", "--output", help="output file (default: stdout)")
-    p.add_argument("--sanitize", action="store_true", help="clean the HTML with nh3")
+    p.add_argument("--sanitize", action="store_true", help="clean the HTML (nh3, markdown preset)")
     _add_markdown_option_args(p)
     _add_backend_args(p)
     p.set_defaults(func=_cmd_html)

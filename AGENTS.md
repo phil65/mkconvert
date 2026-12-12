@@ -49,7 +49,8 @@ options. Every backend is an optional extra.
   (`[project.scripts]`): `html`, `markdown`, `format`, `events`, `compare`, `list`. Not
   imported by `mkconvert/__init__.py`.
 - `src/mkconvert/utils.py`: `split_front_matter`, `extract_title` (stdlib `HTMLParser`),
-  `sanitize` (nh3).
+  `sanitize` (nh3; `preset="markdown"` adds `MARKDOWN_TAGS` / `MARKDOWN_ATTRIBUTES`, forces
+  every `<input>` to a disabled checkbox and filters `style` to `text-align`).
 - `benchmark/bench.py` + `benchmark/cases/*.txt`: parser speed comparison (not shipped).
 - `benchmark/bench_parsers.py`: speed + fidelity per Markdown dialect on a documentation
   corpus (mknodes manual per flavour) and synthetic stress docs; results in `docs/parsers.md`.
