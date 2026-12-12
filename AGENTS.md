@@ -44,6 +44,9 @@ options. Every backend is an optional extra.
   the heading) and `assign_event_ids` (buffers each heading's events). Applied in
   `MarkdownParser.convert` / `iter_events*`; `unsupported()` drops `slugify` and, with it,
   `heading_ids`, so every parser gets ids.
+- `src/mkconvert/cli.py` (+ `__main__.py`): argparse CLI, entry point `mkconvert`
+  (`[project.scripts]`): `html`, `markdown`, `format`, `events`, `compare`, `list`. Not
+  imported by `mkconvert/__init__.py`.
 - `src/mkconvert/utils.py`: `split_front_matter`, `extract_title` (stdlib `HTMLParser`),
   `sanitize` (nh3).
 - `benchmark/bench.py` + `benchmark/cases/*.txt`: parser speed comparison (not shipped).

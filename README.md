@@ -271,6 +271,24 @@ doc.toc  # the same headings nested: each holds the lower-level ones as children
 - `extract_headings(html)`: all headings as `TocEntry(level, text, id)`.
 - `split_front_matter(text)`: `(front_matter, body)` for a leading `---` block.
 
+## Command line
+
+The `mkconvert` command (also `python -m mkconvert`) reads a file or stdin:
+
+```bash
+mkconvert html README.md --gfm -e footnotes,heading_ids -p comrak -o README.html
+mkconvert html notes.md -p comrak -X spoiler=true    # parser-specific option (JSON value)
+mkconvert markdown page.html -c html-to-markdown --skip-tags nav,footer
+mkconvert format --check docs/*.md --gfm             # exit 1 if a file would change
+mkconvert format -i docs/*.md --gfm --wrap 100       # rewrite in place
+mkconvert events doc.md --spans                      # the event stream with offsets
+mkconvert compare doc.md --gfm                       # diff the HTML of all installed parsers
+mkconvert list -v                                    # backends, installed or not, and options
+```
+
+`-e` / `-d` turn common options on / off, `--slugify` gives GitHub-style heading ids, and
+unsupported options are reported as warnings on stderr.
+
 ## Custom parsers
 
 Subclass `MarkdownParser` (set `name`, `requires`, `extra`, `supported_options`, implement
