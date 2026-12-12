@@ -12,6 +12,7 @@ from mkconvert import (
     UnsupportedOptionError,
     UnsupportedOptionWarning,
     get_parser,
+    github_slug,
 )
 
 
@@ -57,8 +58,8 @@ CASES: dict[str, tuple[Any, str, Callable[[str], bool]]] = {
 
 
 def test_cases_cover_all_options() -> None:
-    # `slugify` only changes how heading ids are made: see test_slugs.py
-    assert set(CASES) == set(MarkdownOptions.model_fields) - {"slugify"}
+    # `slugify` and `heading_id_prefix` only change how heading ids are made: test_slugs.py
+    assert set(CASES) == set(MarkdownOptions.model_fields) - {"slugify", "heading_id_prefix"}
 
 
 def test_supported_options_are_known(parser_cls: type[MarkdownParser]) -> None:
@@ -78,7 +79,7 @@ def test_commonmark_baseline(parser_cls: type[MarkdownParser]) -> None:
 def test_common_option(parser_cls: type[MarkdownParser], option: str) -> None:
     value, source, check = CASES[option]
     options = MarkdownOptions(**{option: value})
-    if option not in parser_cls.supported_options:
+    if parser_cls.unsupported(options):
         with pytest.raises(UnsupportedOptionError, match=option):
             parser_cls(options, on_unsupported="raise")
         with pytest.warns(UnsupportedOptionWarning, match=option):
@@ -112,7 +113,9 @@ def test_parser_is_reusable(parser_cls: type[MarkdownParser]) -> None:
 
 def test_parser_is_thread_safe(parser_cls: type[MarkdownParser]) -> None:
     opts = MarkdownOptions(**{
-        name: name not in {"raw_html", "front_matter"} for name in parser_cls.supported_options
+        name: name not in {"raw_html", "front_matter"}
+        for name in parser_cls.supported_options
+        if MarkdownOptions.model_fields[name].annotation is bool
     })
     md = parser_cls(opts, on_unsupported="raise")
     docs = [
@@ -128,10 +131,12 @@ def test_parser_is_thread_safe(parser_cls: type[MarkdownParser]) -> None:
     assert results == [expected[idx] for idx in indices]
 
 
-def test_heading_ids_are_unique(parser_cls: type[MarkdownParser]) -> None:
-    if "heading_ids" not in parser_cls.supported_options:
+@pytest.mark.parametrize("native", [False, True])
+def test_heading_ids_are_unique(parser_cls: type[MarkdownParser], native: bool) -> None:
+    options = MarkdownOptions(heading_ids=True, slugify=None if native else github_slug)
+    if parser_cls.unsupported(options):
         pytest.skip()
-    html = parser_cls(MarkdownOptions(heading_ids=True)).convert("# Same\n\n## Same\n\n# Same\n")
+    html = parser_cls(options).convert("# Same\n\n## Same\n\n# Same\n")
     ids = re.findall(r'<h\d id="([^"]+)"', html)
     assert ids[0] == "same", html
     assert sorted(set(ids)) == sorted(ids), html

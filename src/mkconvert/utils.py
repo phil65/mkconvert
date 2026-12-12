@@ -106,7 +106,7 @@ def sanitize(
     Scripts, event handlers and `javascript:` URLs are removed either way.
 
     Ids can shadow global JavaScript names (DOM clobbering); if that matters, prefix them
-    (e.g. comrak's `header_id_prefix`).
+    (`MarkdownOptions.heading_id_prefix`).
 
     Args:
         html: HTML to clean.

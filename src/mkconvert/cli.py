@@ -13,7 +13,6 @@ from mkconvert import api
 from mkconvert._core import MissingDependencyError, UnsupportedOptionError
 from mkconvert.converters import HtmlToMarkdownOptions
 from mkconvert.parsers.base import MarkdownOptions
-from mkconvert.slugs import github_slug
 
 
 if TYPE_CHECKING:
@@ -52,9 +51,10 @@ def _markdown_options(args: argparse.Namespace) -> MarkdownOptions:
         values[_option_name(name)] = True
     for name in _split(args.disable):
         values[_option_name(name)] = False
-    if args.slugify:
-        values["heading_ids"] = True
-        values["slugify"] = github_slug
+    if args.native_ids:
+        values["slugify"] = None
+    if args.heading_id_prefix:
+        values["heading_id_prefix"] = args.heading_id_prefix
     return MarkdownOptions(**values)
 
 
@@ -225,8 +225,9 @@ def _add_markdown_option_args(parser: argparse.ArgumentParser) -> None:
         help="turn options off, e.g. raw_html, front_matter",
     )
     group.add_argument(
-        "--slugify", action="store_true", help="heading ids as GitHub slugs, the same everywhere"
+        "--native-ids", action="store_true", help="the parser's own heading ids, not GitHub's"
     )
+    group.add_argument("--heading-id-prefix", metavar="PREFIX", help="prefix for heading ids")
 
 
 def _add_backend_args(parser: argparse.ArgumentParser) -> None:

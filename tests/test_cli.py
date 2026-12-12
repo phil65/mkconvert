@@ -47,27 +47,22 @@ def test_html_options_and_output(
     html = out_file.read_text(encoding="utf-8")
     assert 'id="title"' in html
     assert "<table>" in html
-    _, out, _ = _run(
-        capsys,
-        "html",
-        str(md_file),
-        "-p",
-        "comrak",
-        "-X",
-        'header_id_prefix="h-"',
-        "-e",
-        "heading_ids",
-    )
-    assert 'id="h-title"' in out
+    argv = ["html", str(md_file), "-p", "comrak", "-e", "heading_ids", "--heading-id-prefix", "h-"]
+    assert 'id="h-title"' in _run(capsys, *argv)[1]
+    _, out, _ = _run(capsys, "html", str(md_file), "-p", "comrak", "-X", "spoiler=true")
+    assert "<h1>Title</h1>" in out
 
 
-def test_html_stdin_and_slugify(
+def test_html_stdin_and_heading_ids(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    pytest.importorskip("mistune")
-    monkeypatch.setattr("sys.stdin", io.StringIO("# C++ & C#\n"))
-    _, out, _ = _run(capsys, "html", "-p", "mistune", "--slugify")
-    assert 'id="c--c"' in out
+    pytest.importorskip("markdown")
+    monkeypatch.setattr("sys.stdin", io.StringIO("# C++ & C#\n\n# C++ & C#\n"))
+    _, out, _ = _run(capsys, "html", "-p", "python-markdown", "-e", "heading_ids")
+    assert 'id="c--c-1"' in out
+    monkeypatch.setattr("sys.stdin", io.StringIO("# C++ & C#\n\n# C++ & C#\n"))
+    _, out, _ = _run(capsys, "html", "-p", "python-markdown", "-e", "heading_ids", "--native-ids")
+    assert 'id="c-c_1"' in out
 
 
 def test_unsupported_option_warns(capsys: pytest.CaptureFixture[str], md_file: Path) -> None:

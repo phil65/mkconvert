@@ -74,7 +74,7 @@ pages = [parser.convert(text) for text in ["# A", "# B"]]
 # Or use the classes directly (typed, documented parameters):
 from mkconvert import ComrakParser
 
-html = ComrakParser(MarkdownOptions(tables=True), header_id_prefix="h-").convert("| a |\n|---|")
+html = ComrakParser(MarkdownOptions(tables=True), tagfilter=True).convert("| a |\n|---|")
 ```
 
 ### Many documents
@@ -108,7 +108,7 @@ except that a leading `---` front matter block is dropped (`front_matter=False` 
 | `autolinks` | ✓ | – | ✓ | ✓ | ✓¹ | ✓ | ✓ | – | ✓ |
 | `task_lists` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `footnotes` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `heading_ids` | ✓ | – | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `heading_ids` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `alerts` | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ | ✓³ |
 | `math` | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | – | ✓ |
 | `definition_lists` | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | – | ✓ |
@@ -132,17 +132,20 @@ can do (`mkconvert.get_parser_class("pyromark").supported_options`). Setting an 
 parser can't honour warns (`UnsupportedOptionWarning`) and is ignored;
 `on_unsupported="raise"` raises `UnsupportedOptionError` instead, `"ignore"` stays quiet.
 
-Each parser makes heading ids its own way (accents, punctuation, `-1` or `_1` for repeats). For
-anchors that don't depend on the parser, pass a slug function: mkconvert then sets the ids
-itself (in the HTML and in `iter_events`), unique with `-1`, `-2`, ..., and every parser
-supports `heading_ids`. `github_slug` makes GitHub's anchors:
+With `heading_ids`, mkconvert makes the ids itself (in the HTML and in `iter_events`), so
+they are the same whichever parser renders the page: GitHub's anchors (`github_slug`), unique
+with `-1`, `-2`, ... Links to the ids in the document (permalinks, a `[TOC]`) follow.
+`heading_id_prefix` puts a prefix in front, `slugify=` takes any `str -> str` function, and
+`slugify=None` keeps the parser's own scheme (only comrak, mordant, mistune, markdown-it-py,
+marko, markdown2 and python-markdown have one; they differ in accents, punctuation and
+`-1` / `_1` for repeats).
 
 ```python
-from mkconvert import MarkdownOptions, github_slug, to_html
+from mkconvert import MarkdownOptions, to_html
 
-options = MarkdownOptions(heading_ids=True, slugify=github_slug)
+options = MarkdownOptions(heading_ids=True, heading_id_prefix="h-")
 to_html("# Ünïcode & Co\n\n# Ünïcode & Co", parser="pyromark", options=options)
-# '<h1 id="ünïcode--co">Ünïcode &amp; Co</h1>\n<h1 id="ünïcode--co-1">...'
+# '<h1 id="h-ünïcode--co">Ünïcode &amp; Co</h1>\n<h1 id="h-ünïcode--co-1">...'
 ```
 
 `raw_html=False` keeps raw HTML out of the output, but it is no sanitizer. For untrusted input
@@ -154,7 +157,7 @@ Passed as keyword arguments to `to_html` / `get_parser` or the parser class:
 
 | Parser | Options |
 |---|---|
-| `comrak` | `header_id_prefix`, `tagfilter`, `underline`, `spoiler`, `greentext`, `multiline_block_quotes`, `math_code`, `relaxed_autolinks`, `relaxed_tasklist_matching`, `default_info_string`, `github_pre_lang`, `full_info_string`, `sourcepos` |
+| `comrak` | `tagfilter`, `underline`, `spoiler`, `greentext`, `multiline_block_quotes`, `math_code`, `relaxed_autolinks`, `relaxed_tasklist_matching`, `default_info_string`, `github_pre_lang`, `full_info_string`, `sourcepos` |
 | `pyromark` | `old_footnotes`, `highlight` |
 | `markdown-it-py` | `plugins` (mdit-py-plugins, e.g. `admon_plugin`), `xhtml`, `heading_levels` |
 | `mordant` | `xhtml`, `attributes`, `escaped_space`, `emoji`, `diagram`, `fenced_div`, `link_attributes`, `highlight`, `highlighting_theme`, `highlighting_mode` |
@@ -261,9 +264,9 @@ for event, span in iter_events_with_spans(text, parser="pyromark"):
 `render` returns a `Document`: the HTML plus what a page around it needs.
 
 ```python
-from mkconvert import MarkdownOptions, github_slug, render
+from mkconvert import MarkdownOptions, render
 
-doc = render(text, options=MarkdownOptions(heading_ids=True, slugify=github_slug))
+doc = render(text, options=MarkdownOptions(heading_ids=True))
 doc.html  # same as to_html(...); str(doc) too
 doc.front_matter  # raw front matter block, or None
 doc.metadata  # front matter parsed as YAML (`mkconvert[yaml]`), {} without one
@@ -301,7 +304,8 @@ mkconvert compare doc.md --gfm                       # diff the HTML of all inst
 mkconvert list -v                                    # backends, installed or not, and options
 ```
 
-`-e` / `-d` turn common options on / off, `--slugify` gives GitHub-style heading ids, and
+`-e` / `-d` turn common options on / off, `--heading-id-prefix` / `--native-ids` change the
+heading ids, and
 unsupported options are reported as warnings on stderr.
 
 ## Custom parsers

@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from mkconvert import MarkdownOptions, get_parser, to_html
+from mkconvert import MarkdownOptions, get_parser, github_slug, to_html
 
 
 def _need(module: str) -> None:
@@ -19,10 +19,9 @@ def test_comrak_specific() -> None:
     assert "<sup>sup</sup>" in html
     assert "<sub>sub</sub>" in html
     assert "spoiler" in html
-    html = to_html(
-        "# Title", parser="comrak", options=MarkdownOptions(heading_ids=True), header_id_prefix="h-"
-    )
-    assert 'id="h-title"' in html
+    for slugify in (github_slug, None):  # comrak's own prefix support, or mkconvert's
+        options = MarkdownOptions(heading_ids=True, heading_id_prefix="h-", slugify=slugify)
+        assert 'id="h-title"' in to_html("# Title", parser="comrak", options=options)
 
 
 def test_comrak_tagfilter() -> None:
@@ -46,7 +45,7 @@ def test_markdown_it_py_specific() -> None:
     assert 'class="admonition note"' in html
     assert "<hr />" in to_html("---\n", parser="markdown-it-py")
     assert "<hr>" in to_html("---\n", parser="markdown-it-py", xhtml=False)
-    options = MarkdownOptions(heading_ids=True)
+    options = MarkdownOptions(heading_ids=True, slugify=None)  # native ids
     html = to_html("# A\n\n## B\n", parser="markdown-it-py", options=options, heading_levels=(2, 2))
     assert "<h1>A</h1>" in html
     assert 'id="b"' in html
@@ -92,7 +91,7 @@ def test_mistune_plugins() -> None:
 
 def test_mistune_heading_ids_from_visible_text() -> None:
     _need("mistune")
-    options = MarkdownOptions(heading_ids=True, footnotes=True)
+    options = MarkdownOptions(heading_ids=True, footnotes=True, slugify=None)  # native ids
     src = "# [Install](https://example.com/x) &amp; `go`\n"
     assert '<h1 id="install-go">' in to_html(src, parser="mistune", options=options)
     # slugging parses the heading's inline Markdown once more: footnote numbers stay
@@ -111,7 +110,7 @@ def test_marko_heading_ids_from_visible_text(monkeypatch: pytest.MonkeyPatch) ->
     html = to_html(
         "# a & b\n\n# Über\n\n# Über\n",
         parser="marko",
-        options=MarkdownOptions(heading_ids=True),
+        options=MarkdownOptions(heading_ids=True, slugify=None),  # native ids
     )
     assert '<h1 id="a--b">' in html
     assert '<h1 id="über">' in html

@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 RENDER_ONLY_OPTIONS = frozenset({
     "heading_ids",
     "slugify",
+    "heading_id_prefix",
     "hard_breaks",
     "smart_punctuation",
     "raw_html",

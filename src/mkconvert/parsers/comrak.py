@@ -23,6 +23,7 @@ class ComrakParser(MarkdownParser):
         "task_lists",
         "footnotes",
         "heading_ids",
+        "heading_id_prefix",
         "alerts",
         "math",
         "definition_lists",
@@ -41,7 +42,6 @@ class ComrakParser(MarkdownParser):
         options: MarkdownOptions | None = None,
         *,
         on_unsupported: OnUnsupported = "warn",
-        header_id_prefix: str = "",
         tagfilter: bool = False,
         superscript: bool = False,
         subscript: bool = False,
@@ -63,7 +63,6 @@ class ComrakParser(MarkdownParser):
         Args:
             options: Common options.
             on_unsupported: See `Backend`.
-            header_id_prefix: Prefix for heading ids (with `heading_ids`).
             tagfilter: GFM tag filter: escape `<script>`, `<iframe>`, ... in raw HTML.
             superscript: Same as the common `superscript` option.
             subscript: Same as the common `subscript` option.
@@ -90,7 +89,7 @@ class ComrakParser(MarkdownParser):
         ext.autolink = o.autolinks
         ext.tasklist = o.task_lists
         ext.footnotes = o.footnotes
-        ext.header_id_prefix = header_id_prefix if o.heading_ids else None
+        ext.header_id_prefix = o.heading_id_prefix if o.heading_ids else None
         ext.alerts = o.alerts
         ext.math_dollars = o.math
         ext.description_lists = o.definition_lists

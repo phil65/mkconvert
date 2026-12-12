@@ -25,13 +25,14 @@ def github_slug(text: str) -> str:
 class SlugRegistry:
     """Hands out unique slugs: repeats get `-1`, `-2`, ... (as on GitHub)."""
 
-    def __init__(self, slugify: Slugify) -> None:
+    def __init__(self, slugify: Slugify, prefix: str = "") -> None:
         self._slugify = slugify
+        self._prefix = prefix
         self._used: set[str] = set()
 
     def slug(self, text: str) -> str:
         """A slug for `text` that was not handed out before."""
-        base = self._slugify(" ".join(text.split())) or "heading"
+        base = self._prefix + (self._slugify(" ".join(text.split())) or "heading")
         slug, counter = base, 0
         while slug in self._used:
             counter += 1
@@ -46,6 +47,7 @@ _ID_ATTR = re.compile(r"""\sid\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
 _SUP = re.compile(r"<sup\b[^>]*>.*?</sup>", re.S | re.I)
 _FOOTNOTE_MARK = re.compile(r"footnote|href=[\"']#fn", re.I)
 _TAG = re.compile(r"<[^>]*>")
+_HREF = re.compile(r'href="#([^"]*)"')
 
 
 def heading_text(inner_html: str) -> str:
@@ -57,12 +59,14 @@ def heading_text(inner_html: str) -> str:
     return " ".join(html_lib.unescape(text).split())
 
 
-def assign_heading_ids(html: str, slugify: Slugify) -> str:
+def assign_heading_ids(html: str, slugify: Slugify, *, prefix: str = "") -> str:
     """Set the id of every `<h1>` .. `<h6>` in `html` to a unique slug of its text.
 
-    Replaces an existing id (and permalinks to it inside the heading) or adds one.
+    Replaces an existing id or adds one. Links to a replaced id anywhere in the document
+    (permalinks, a table of contents) are updated too.
     """
-    registry = SlugRegistry(slugify)
+    registry = SlugRegistry(slugify, prefix)
+    renamed: dict[str, str] = {}
 
     def replace(match: re.Match[str]) -> str:
         level, attrs, inner = match.group(1), match.group(2) or "", match.group(3)
@@ -70,12 +74,16 @@ def assign_heading_ids(html: str, slugify: Slugify) -> str:
         if old := _ID_ATTR.search(attrs):
             old_id = old.group(1) if old.group(1) is not None else old.group(2)
             attrs = f'{attrs[: old.start()]} id="{slug}"{attrs[old.end() :]}'
-            inner = inner.replace(f'href="#{old_id}"', f'href="#{slug}"')
+            if old_id != slug:
+                renamed[old_id] = slug
         else:
             attrs = f' id="{slug}"{attrs}'
         return f"<h{level}{attrs}>{inner}</h{level}>"
 
-    return HEADING_RE.sub(replace, html)
+    html = HEADING_RE.sub(replace, html)
+    if not renamed:
+        return html
+    return _HREF.sub(lambda m: f'href="#{renamed.get(m.group(1), m.group(1))}"', html)
 
 
 def _event_text(event: ev.Event) -> str:
@@ -85,14 +93,14 @@ def _event_text(event: ev.Event) -> str:
 
 
 def assign_event_ids[S](
-    pairs: Iterable[tuple[ev.Event, S]], slugify: Slugify
+    pairs: Iterable[tuple[ev.Event, S]], slugify: Slugify, *, prefix: str = ""
 ) -> Iterator[tuple[ev.Event, S]]:
     """Set the id of every `Heading` tag in an event stream to a unique slug of its text.
 
     Works on `(event, extra)` pairs so it serves `iter_events` and
     `iter_events_with_spans` alike.
     """
-    registry = SlugRegistry(slugify)
+    registry = SlugRegistry(slugify, prefix)
     buffer: list[tuple[ev.Event, S]] = []
     for event, extra in pairs:
         if isinstance(event, ev.Start) and isinstance(event.tag, ev.Heading):

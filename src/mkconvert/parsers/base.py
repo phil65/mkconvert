@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Self
 from mkconvert._core import Backend, Options
 from mkconvert.document import Document
 from mkconvert.events import Span
-from mkconvert.slugs import Slugify, assign_event_ids, assign_heading_ids
+from mkconvert.slugs import Slugify, assign_event_ids, assign_heading_ids, github_slug
 from mkconvert.utils import split_front_matter
 
 
@@ -54,14 +54,17 @@ class MarkdownOptions(Options):
     """`text[^1]` references and `[^1]: ...` definitions."""
     heading_ids: bool = False
     """Add slug `id` attributes to headings."""
-    slugify: Slugify | None = None
-    """Make the heading ids with this function of the heading text (e.g.
-    `mkconvert.github_slug`) instead of the parser's own scheme, which differs between
-    parsers (accents, punctuation, `-1` / `_1` for repeats).
+    slugify: Slugify | None = github_slug
+    """How heading ids are made from the heading text (with `heading_ids`).
 
-    mkconvert then sets the ids itself, unique with `-1`, `-2`, ... suffixes, in the HTML
-    and in `iter_events`. With it, every parser supports `heading_ids`.
+    mkconvert sets the ids itself, unique with `-1`, `-2`, ... suffixes, in the HTML and in
+    `iter_events`, so they are the same for every parser and every parser supports
+    `heading_ids`. The default makes GitHub's anchors. `None` keeps the parser's own scheme,
+    which differs between parsers (accents, punctuation, `-1` / `_1` for repeats) and which
+    only some parsers have.
     """
+    heading_id_prefix: str = ""
+    """Put this in front of every heading id (with `heading_ids`), e.g. `"h-"`."""
     alerts: bool = False
     """GitHub alerts: `> [!NOTE]`, `> [!WARNING]`, ..."""
     math: bool = False
@@ -124,12 +127,12 @@ class MarkdownParser(Backend[MarkdownOptions]):
     def unsupported(cls, options: Options) -> set[str]:
         """Names of the options in `options` this parser cannot honour.
 
-        `slugify` is applied by mkconvert, which then also adds `heading_ids` for parsers
-        that cannot.
+        With a `slugify` function mkconvert makes the heading ids, so every parser supports
+        `heading_ids` and `heading_id_prefix`.
         """
         unsupported = super().unsupported(options) - {"slugify"}
         if isinstance(options, MarkdownOptions) and options.slugify is not None:
-            unsupported.discard("heading_ids")
+            unsupported -= {"heading_ids", "heading_id_prefix"}
         return unsupported
 
     def convert(self, text: str) -> str:
@@ -142,8 +145,8 @@ class MarkdownParser(Backend[MarkdownOptions]):
         if self.options.front_matter:
             front_matter, text = split_front_matter(text)
         html = self._render(text)
-        if self.options.heading_ids and self.options.slugify is not None:
-            html = assign_heading_ids(html, self.options.slugify)
+        if self.options.heading_ids and (slugify := self.options.slugify) is not None:
+            html = assign_heading_ids(html, slugify, prefix=self.options.heading_id_prefix)
         return Document(html=html, front_matter=front_matter)
 
     def iter_events(self, text: str) -> Iterator[Event]:
@@ -162,7 +165,9 @@ class MarkdownParser(Backend[MarkdownOptions]):
             _, text = split_front_matter(text)
         events = self._iter_events(text)
         if self.options.heading_ids and (slugify := self.options.slugify) is not None:
-            return (event for event, _ in assign_event_ids(((e, None) for e in events), slugify))
+            prefix = self.options.heading_id_prefix
+            pairs = assign_event_ids(((e, None) for e in events), slugify, prefix=prefix)
+            return (event for event, _ in pairs)
         return events
 
     def iter_events_with_spans(self, text: str) -> Iterator[tuple[Event, Span | None]]:
@@ -187,7 +192,7 @@ class MarkdownParser(Backend[MarkdownOptions]):
             text = body
         pairs = self._iter_events_with_spans(text)
         if self.options.heading_ids and (slugify := self.options.slugify) is not None:
-            pairs = assign_event_ids(pairs, slugify)
+            pairs = assign_event_ids(pairs, slugify, prefix=self.options.heading_id_prefix)
         if not offset:
             return pairs
         return ((event, span and span.shifted(offset)) for event, span in pairs)

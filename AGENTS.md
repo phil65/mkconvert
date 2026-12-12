@@ -39,11 +39,12 @@ options. Every backend is an optional extra.
 - `src/mkconvert/document.py`: `Document` (html, raw front matter, lazily: `metadata` via
   PyYAML, `headings`, nested `toc`, `title`), `TocEntry`, `extract_headings`.
   `MarkdownParser.render()` builds it; `convert()` is `render().html`.
-- `src/mkconvert/slugs.py`: `github_slug`, and the passes behind `MarkdownOptions.slugify`:
-  `assign_heading_ids` (rewrites `<hN>` ids in the HTML, plus `href="#old"` permalinks inside
-  the heading) and `assign_event_ids` (buffers each heading's events). Applied in
-  `MarkdownParser.convert` / `iter_events*`; `unsupported()` drops `slugify` and, with it,
-  `heading_ids`, so every parser gets ids.
+- `src/mkconvert/slugs.py`: `github_slug` (the default `MarkdownOptions.slugify`) and the
+  passes behind it: `assign_heading_ids` (rewrites `<hN>` ids in the HTML, plus every
+  `href="#old"` to a renamed id) and `assign_event_ids` (buffers each heading's events), both
+  with `heading_id_prefix`. Applied in `MarkdownParser.render` / `iter_events*`; while
+  `slugify` is set, `unsupported()` drops `heading_ids` / `heading_id_prefix`, so every parser
+  gets ids. `slugify=None` = the parser's native ids.
 - `src/mkconvert/cli.py` (+ `__main__.py`): argparse CLI, entry point `mkconvert`
   (`[project.scripts]`): `html`, `markdown`, `format`, `events`, `compare`, `list`. Not
   imported by `mkconvert/__init__.py`.
@@ -104,9 +105,10 @@ the weekly run the full one. Pre-commit hooks run ruff/ty on commit and pytest o
 - Python-Markdown `alerts` come from `pymdownx.quotes` callouts (pymdown-extensions >= 10.20),
   rendered as admonitions; the events walk maps `div.admonition` to `Alert` only then. The
   walk skips the `prettify` treeprocessor (it only adds layout newlines).
-- mistune and marko heading ids are deduplicated by mkconvert (`_add_heading_ids` hook,
-  `_UniqueHeadingIdsMixin`): upstream repeats the slug.
-- `comrak>=0.0.15` is required: heading ids are set via `header_id_prefix` (string prefix).
+- Native heading ids (`slugify=None`): mistune and marko are deduplicated by mkconvert
+  (`_add_heading_ids` hook, `_UniqueHeadingIdsMixin`): upstream repeats the slug.
+- `comrak>=0.0.15` is required: native heading ids are set via `header_id_prefix` (string
+  prefix, fed from `heading_id_prefix`).
 - pyromark cannot escape raw HTML, autolink or add heading ids natively.
 - `mordant` (0.11.0): ships `cp311-abi3` wheels (works on 3.14+). Revisit when upgraded:
   - `supports_iter` is `False` because leaf `Node` objects (`Text`, `CodeSpan`, `HtmlBlock`,
