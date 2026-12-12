@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from mkconvert import events as ev
-from mkconvert.parsers.base import MarkdownParser
+from mkconvert.parsers.base import ByteOffsets, MarkdownParser
 
 
 if TYPE_CHECKING:
@@ -34,6 +34,7 @@ class PyromarkParser(MarkdownParser):
     requires = ("pyromark",)
     extra = "pyromark"
     supports_iter: ClassVar[bool] = True
+    supports_spans: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
         "strikethrough",
@@ -100,118 +101,136 @@ class PyromarkParser(MarkdownParser):
         return self._md.html(text)
 
     def _iter_events(self, text: str) -> Iterator[ev.Event]:
-        stack: list[ev.Tag | None] = []
-        code_buf: list[str] | None = None
-        code_info = ""
-        table_aligns: tuple[ev.Alignment, ...] = ()
-        in_table_head = False
-        in_table_body = False
-        cell_idx = 0
+        raw_events: Iterator[Any] = self._md.events(text)
+        for event, _ in _convert((raw, None) for raw in raw_events):
+            yield event
 
-        raw_events: Any = self._md.events(text)
-        for raw in raw_events:
-            if isinstance(raw, str):
-                if raw == "SoftBreak":
-                    yield ev.SoftBreak()
-                elif raw == "HardBreak":
-                    yield ev.HardBreak()
-                elif raw == "Rule":
-                    yield ev.ThematicBreak()
+    def _iter_events_with_spans(self, text: str) -> Iterator[tuple[ev.Event, ev.Span | None]]:
+        offsets = ByteOffsets(text)
+        raw_events: Iterator[tuple[Any, Any]] = self._md.events_with_range(text)
+        yield from _convert((raw, offsets.span(r["start"], r["end"])) for raw, r in raw_events)
+
+
+def _convert(
+    raw_events: Iterator[tuple[Any, ev.Span | None]],
+) -> Iterator[tuple[ev.Event, ev.Span | None]]:
+    """Map pulldown-cmark events (with their spans, if known) onto the common events."""
+    stack: list[tuple[ev.Tag | None, ev.Span | None]] = []
+    code_buf: list[str] | None = None
+    code_info = ""
+    code_span: ev.Span | None = None
+    table_aligns: tuple[ev.Alignment, ...] = ()
+    table_span: ev.Span | None = None
+    body_span: ev.Span | None = None
+    in_table_head = False
+    in_table_body = False
+    cell_idx = 0
+
+    for raw, span in raw_events:
+        if isinstance(raw, str):
+            if raw == "SoftBreak":
+                yield ev.SoftBreak(), span
+            elif raw == "HardBreak":
+                yield ev.HardBreak(), span
+            elif raw == "Rule":
+                yield ev.ThematicBreak(), span
+            continue
+
+        if "Text" in raw:
+            if code_buf is not None:
+                code_buf.append(raw["Text"])
+            else:
+                yield ev.Text(raw["Text"]), span
+        elif "Code" in raw:
+            yield ev.Code(raw["Code"]), span
+        elif "Html" in raw:
+            yield ev.Html(raw["Html"], block=True), span
+        elif "InlineHtml" in raw:
+            yield ev.Html(raw["InlineHtml"], block=False), span
+        elif "TaskListMarker" in raw:
+            yield ev.TaskListMarker(bool(raw["TaskListMarker"])), span
+        elif "FootnoteReference" in raw:
+            yield ev.FootnoteReference(str(raw["FootnoteReference"])), span
+        elif "InlineMath" in raw:
+            yield ev.Math(raw["InlineMath"], display=False), span
+        elif "DisplayMath" in raw:
+            yield ev.Math(raw["DisplayMath"], display=True), span
+        elif "Start" in raw:
+            start = raw["Start"]
+            if start == "HtmlBlock":
                 continue
-
-            if "Text" in raw:
-                if code_buf is not None:
-                    code_buf.append(raw["Text"])
-                else:
-                    yield ev.Text(raw["Text"])
-            elif "Code" in raw:
-                yield ev.Code(raw["Code"])
-            elif "Html" in raw:
-                yield ev.Html(raw["Html"], block=True)
-            elif "InlineHtml" in raw:
-                yield ev.Html(raw["InlineHtml"], block=False)
-            elif "TaskListMarker" in raw:
-                yield ev.TaskListMarker(bool(raw["TaskListMarker"]))
-            elif "FootnoteReference" in raw:
-                yield ev.FootnoteReference(str(raw["FootnoteReference"]))
-            elif "InlineMath" in raw:
-                yield ev.Math(raw["InlineMath"], display=False)
-            elif "DisplayMath" in raw:
-                yield ev.Math(raw["DisplayMath"], display=True)
-            elif "Start" in raw:
-                start = raw["Start"]
-                if start == "HtmlBlock":
-                    continue
-                if isinstance(start, dict) and "CodeBlock" in start:
-                    kind = start["CodeBlock"]
-                    code_info = (
-                        kind["Fenced"].strip()
-                        if isinstance(kind, dict) and "Fenced" in kind
-                        else ""
-                    )
-                    code_buf = []
-                    continue
-                if start == "TableHead":
-                    in_table_head = True
-                    cell_idx = 0
-                    head = ev.TableHead()
-                    stack.append(head)
-                    yield ev.Start(head)
-                    yield ev.Start(ev.TableRow())
-                    continue
-                if start == "TableRow":
-                    if not in_table_body:
-                        in_table_body = True
-                        yield ev.Start(ev.TableBody())
-                    cell_idx = 0
-                    row = ev.TableRow()
-                    stack.append(row)
-                    yield ev.Start(row)
-                    continue
-                if start == "TableCell":
-                    align = table_aligns[cell_idx] if cell_idx < len(table_aligns) else None
-                    cell_idx += 1
-                    cell = ev.TableCell(header=in_table_head, align=align)
-                    stack.append(cell)
-                    yield ev.Start(cell)
-                    continue
-                tag = _pyromark_start_tag(start)
-                if isinstance(tag, ev.Table):
-                    table_aligns = tag.alignments
-                    in_table_head = False
-                    in_table_body = False
-                stack.append(tag)
+            if isinstance(start, dict) and "CodeBlock" in start:
+                kind = start["CodeBlock"]
+                code_info = (
+                    kind["Fenced"].strip() if isinstance(kind, dict) and "Fenced" in kind else ""
+                )
+                code_buf = []
+                code_span = span
+                continue
+            if start == "TableHead":
+                in_table_head = True
+                cell_idx = 0
+                head = ev.TableHead()
+                stack.append((head, span))
+                yield ev.Start(head), span
+                yield ev.Start(ev.TableRow()), span
+                continue
+            if start == "TableRow":
+                if not in_table_body:
+                    in_table_body = True
+                    body_span = span and table_span and ev.Span(span.start, table_span.end)
+                    yield ev.Start(ev.TableBody()), body_span
+                cell_idx = 0
+                row = ev.TableRow()
+                stack.append((row, span))
+                yield ev.Start(row), span
+                continue
+            if start == "TableCell":
+                align = table_aligns[cell_idx] if cell_idx < len(table_aligns) else None
+                cell_idx += 1
+                cell = ev.TableCell(header=in_table_head, align=align)
+                stack.append((cell, span))
+                yield ev.Start(cell), span
+                continue
+            tag = _pyromark_start_tag(start)
+            if isinstance(tag, ev.Table):
+                table_aligns = tag.alignments
+                table_span = span
+                in_table_head = False
+                in_table_body = False
+            stack.append((tag, span))
+            if tag is not None:
+                yield ev.Start(tag), span
+        elif "End" in raw:
+            end = raw["End"]
+            if end == "HtmlBlock":
+                continue
+            if end == "CodeBlock":
+                yield ev.CodeBlock(code="".join(code_buf or ()), info=code_info), code_span
+                code_buf = None
+                code_info = ""
+                code_span = None
+                continue
+            if end == "TableHead":
+                in_table_head = False
+                tag, start_span = stack.pop()
+                yield ev.End(ev.TableRow()), start_span
                 if tag is not None:
-                    yield ev.Start(tag)
-            elif "End" in raw:
-                end = raw["End"]
-                if end == "HtmlBlock":
-                    continue
-                if end == "CodeBlock":
-                    yield ev.CodeBlock(code="".join(code_buf or ()), info=code_info)
-                    code_buf = None
-                    code_info = ""
-                    continue
-                if end == "TableHead":
-                    in_table_head = False
-                    yield ev.End(ev.TableRow())
-                    tag = stack.pop()
-                    if tag is not None:
-                        yield ev.End(tag)
-                    continue
-                if end == "Table":
-                    if in_table_body:
-                        in_table_body = False
-                        yield ev.End(ev.TableBody())
-                    table_aligns = ()
-                    tag = stack.pop()
-                    if tag is not None:
-                        yield ev.End(tag)
-                    continue
-                if stack:
-                    tag = stack.pop()
-                    if tag is not None:
-                        yield ev.End(tag)
+                    yield ev.End(tag), start_span
+                continue
+            if end == "Table":
+                tag, start_span = stack.pop()
+                if in_table_body:
+                    in_table_body = False
+                    yield ev.End(ev.TableBody()), body_span
+                table_aligns = ()
+                if tag is not None:
+                    yield ev.End(tag), start_span
+                continue
+            if stack:
+                tag, start_span = stack.pop()
+                if tag is not None:
+                    yield ev.End(tag), start_span
 
 
 def _pyromark_start_tag(start: Any) -> ev.Tag | None:

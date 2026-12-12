@@ -182,6 +182,19 @@ for event in iter_events("# Title\n\nSee [docs](https://example.com).", parser="
 Texts are plain (entities decoded, no escapes); paragraphs in tight lists yield no
 `Paragraph` events. `list_parsers(supports_iter=True)` lists the parsers.
 
+`iter_events_with_spans` yields `(event, span)` pairs with the source position of each
+event (pyromark: every event; markdown-it-py: block elements, `None` for inline ones). A
+`Span` holds character offsets into the text you passed in (front matter included), and
+`span.lines(text)` gives the 1-based line range:
+
+```python
+from mkconvert import iter_events_with_spans
+
+for event, span in iter_events_with_spans(text, parser="pyromark"):
+    if span and isinstance(event, ev.CodeBlock):
+        print(span.lines(text), event.info)
+```
+
 ## Helpers
 
 - `sanitize(html, extra_attributes=None, **nh3_options)`: clean HTML with nh3, e.g.

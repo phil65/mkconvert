@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from mkconvert import events as ev
-from mkconvert.parsers.base import MarkdownParser
+from mkconvert.parsers.base import LineOffsets, MarkdownParser
 
 
 if TYPE_CHECKING:
@@ -27,6 +27,7 @@ class MarkdownItPyParser(MarkdownParser):
     requires = ("markdown_it", "mdit_py_plugins")
     extra = "markdown-it-py"
     supports_iter: ClassVar[bool] = True
+    supports_spans: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
         "strikethrough",
@@ -115,11 +116,20 @@ class MarkdownItPyParser(MarkdownParser):
         return self._md.render(text)
 
     def _iter_events(self, text: str) -> Iterator[ev.Event]:
+        for event, _ in self._walk_document(text, None):
+            yield event
+
+    def _iter_events_with_spans(self, text: str) -> Iterator[tuple[ev.Event, ev.Span | None]]:
+        return self._walk_document(text, LineOffsets(text))
+
+    def _walk_document(
+        self, text: str, offsets: LineOffsets | None
+    ) -> Iterator[tuple[ev.Event, ev.Span | None]]:
         from markdown_it.tree import SyntaxTreeNode
 
         root = SyntaxTreeNode(self._md.parse(text))
         for child in root.children:
-            yield from _walk(child)
+            yield from _walk(child, offsets)
 
 
 _ALIGNMENTS: dict[str, ev.Alignment] = {
@@ -215,21 +225,25 @@ def _table_alignments(table: SyntaxTreeNode) -> tuple[ev.Alignment, ...]:
     return ()
 
 
-def _walk(node: SyntaxTreeNode) -> Iterator[ev.Event]:
+def _walk(
+    node: SyntaxTreeNode, offsets: LineOffsets | None
+) -> Iterator[tuple[ev.Event, ev.Span | None]]:
     if node.type in _SKIPPED:
         return
+    # Only block tokens have a line map; inline ones get no span.
+    span = offsets.span(*node.map) if offsets and node.map and node.type != "inline" else None
     tag = _container_tag(node)
     if tag is None:
         if (leaf := _leaf_event(node)) is not None:
-            yield leaf
+            yield leaf, span
             return
         # `inline`, hidden paragraphs and unknown (plugin) containers: just their content.
         for child in node.children:
-            yield from _walk(child)
+            yield from _walk(child, offsets)
         return
-    yield ev.Start(tag)
+    yield ev.Start(tag), span
     if node.type == "list_item" and "checked" in node.meta:
-        yield ev.TaskListMarker(checked=bool(node.meta["checked"]))
+        yield ev.TaskListMarker(checked=bool(node.meta["checked"])), None
     for child in node.children:
-        yield from _walk(child)
-    yield ev.End(tag)
+        yield from _walk(child, offsets)
+    yield ev.End(tag), span

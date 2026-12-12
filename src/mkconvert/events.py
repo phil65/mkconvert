@@ -258,6 +258,28 @@ type Event = (
 """Any event yielded by `MarkdownParser.iter_events` / `mkconvert.iter_events`."""
 
 
+@dataclass(frozen=True, slots=True)
+class Span:
+    """Where an event comes from: character offsets into the source, `text[start:end]`.
+
+    Yielded next to each event by `iter_events_with_spans`. Offsets refer to the text
+    passed in, including a front matter block that was stripped before parsing.
+    """
+
+    start: int
+    end: int
+
+    def lines(self, text: str) -> tuple[int, int]:
+        """First and last line (1-based) of the span in `text`, the source it came from."""
+        first = text.count("\n", 0, self.start) + 1
+        last = first + text.count("\n", self.start, max(self.start, self.end - 1))
+        return first, last
+
+    def shifted(self, offset: int) -> Span:
+        """The same span `offset` characters further into the text."""
+        return Span(self.start + offset, self.end + offset)
+
+
 __all__ = [
     "Alert",
     "Alignment",
@@ -282,6 +304,7 @@ __all__ = [
     "Math",
     "Paragraph",
     "SoftBreak",
+    "Span",
     "Start",
     "Strikethrough",
     "Strong",

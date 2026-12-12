@@ -18,9 +18,12 @@ backend; each backend adds its own keyword-only options. Every backend is an opt
   (`MissingDependencyError`, `UnsupportedOptionError`, `UnsupportedOptionWarning`).
 - `src/mkconvert/parsers/base.py`: `MarkdownOptions` (defaults = plain CommonMark, raw HTML on)
   and `MarkdownParser` (`convert()` strips front matter generically, then calls `_render()`;
-  `iter_events()` does the same for `_iter_events()` when `supports_iter = True`).
+  `iter_events()` does the same for `_iter_events()` when `supports_iter = True`;
+  `iter_events_with_spans()` for `_iter_events_with_spans()` when `supports_spans = True`,
+  shifting the spans past the stripped front matter. `LineOffsets` / `ByteOffsets` turn line
+  ranges / UTF-8 byte offsets into character `Span`s).
 - `src/mkconvert/events.py`: frozen dataclass `Event` / `Tag` types (`Start`, `End`, `Text`,
-  `Code`, `CodeBlock`, etc.) yielded by `iter_events()`.
+  `Code`, `CodeBlock`, etc.) yielded by `iter_events()`, and `Span` (character offsets).
 - `src/mkconvert/parsers/<backend>.py`: one `MarkdownParser` subclass per backend. It maps the
   common options onto the library once in `__init__`; `supported_options` lists the common
   options it can set to a non-default value. `parsers/__init__.py` holds the registry; its

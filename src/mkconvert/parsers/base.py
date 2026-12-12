@@ -1,11 +1,14 @@
 """Common options and base class for Markdown -> HTML parsers."""
 
 from abc import abstractmethod
+from bisect import bisect_left
 import html
+from itertools import accumulate
 import re
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from mkconvert._core import Backend, Options
+from mkconvert.events import Span
 from mkconvert.utils import split_front_matter
 
 
@@ -94,6 +97,8 @@ class MarkdownParser(Backend[MarkdownOptions]):
     options_class: ClassVar[type[MarkdownOptions]] = MarkdownOptions
     supports_iter: ClassVar[bool] = False
     """Whether this parser implements `iter_events`."""
+    supports_spans: ClassVar[bool] = False
+    """Whether this parser implements `iter_events_with_spans`."""
 
     def convert(self, text: str) -> str:
         """Convert Markdown `text` to HTML."""
@@ -117,6 +122,31 @@ class MarkdownParser(Backend[MarkdownOptions]):
             _, text = split_front_matter(text)
         return self._iter_events(text)
 
+    def iter_events_with_spans(self, text: str) -> Iterator[tuple[Event, Span | None]]:
+        """Yield `(event, span)` pairs: each event with where it is in `text`.
+
+        `Start` and `End` events of a container carry the container's span. A span is
+        `None` where the parser has no position: markdown-it-py only knows the lines of
+        block elements, not of inline ones.
+        Only supported by parsers with `supports_spans = True` (`pyromark`,
+        `markdown-it-py`).
+
+        Raises:
+            NotImplementedError: This parser does not report source positions.
+        """
+        if not self.supports_spans:
+            msg = f"{self.name!r} does not support iter_events_with_spans()"
+            raise NotImplementedError(msg)
+        offset = 0
+        if self.options.front_matter:
+            _, body = split_front_matter(text)
+            offset = len(text) - len(body)
+            text = body
+        pairs = self._iter_events_with_spans(text)
+        if not offset:
+            return pairs
+        return ((event, span and span.shifted(offset)) for event, span in pairs)
+
     @abstractmethod
     def _render(self, text: str) -> str:
         """Render Markdown to HTML with the wrapped library."""
@@ -125,3 +155,38 @@ class MarkdownParser(Backend[MarkdownOptions]):
         """Yield normalized `Event` items from the wrapped library."""
         msg = f"{self.name!r} does not support iter_events()"
         raise NotImplementedError(msg)
+
+    def _iter_events_with_spans(self, text: str) -> Iterator[tuple[Event, Span | None]]:
+        """Yield `(event, span)` pairs from the wrapped library."""
+        msg = f"{self.name!r} does not support iter_events_with_spans()"
+        raise NotImplementedError(msg)
+
+
+class LineOffsets:
+    """Character offsets of line starts, to turn 0-based line ranges into `Span`s."""
+
+    def __init__(self, text: str) -> None:
+        self._starts = [0]
+        self._starts.extend(m.end() for m in re.finditer("\n", text))
+        if self._starts[-1] != len(text):
+            self._starts.append(len(text))
+
+    def span(self, first: int, end: int) -> Span:
+        """Span of the lines `first` (inclusive) to `end` (exclusive)."""
+        last = len(self._starts) - 1
+        return Span(self._starts[min(first, last)], self._starts[min(end, last)])
+
+
+class ByteOffsets:
+    """Turns UTF-8 byte offsets (as reported by Rust parsers) into character offsets."""
+
+    def __init__(self, text: str) -> None:
+        self._starts: list[int] | None = None
+        if not text.isascii():
+            self._starts = list(accumulate((len(c.encode()) for c in text), initial=0))
+
+    def span(self, start: int, end: int) -> Span:
+        """Span for the byte range `start` to `end`."""
+        if self._starts is None:
+            return Span(start, end)
+        return Span(bisect_left(self._starts, start), bisect_left(self._starts, end))

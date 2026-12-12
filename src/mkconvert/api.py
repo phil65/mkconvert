@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
     from mkconvert._core import OnUnsupported
     from mkconvert.converters import HtmlToMarkdownConverter, HtmlToMarkdownOptions
-    from mkconvert.events import Event
+    from mkconvert.events import Event, Span
     from mkconvert.parsers import MarkdownOptions, MarkdownParser
 
 
@@ -84,6 +84,50 @@ def iter_events(
     return md.iter_events(text)
 
 
+def iter_events_with_spans(
+    text: str,
+    *,
+    parser: str | None = None,
+    options: MarkdownOptions | None = None,
+    on_unsupported: OnUnsupported = "warn",
+    **parser_options: Any,
+) -> Iterator[tuple[Event, Span | None]]:
+    """Iterate over parsed Markdown events, each with its position in `text`.
+
+    When `parser` is `None`, picks the first installed parser with
+    `supports_spans = True`. See `MarkdownParser.iter_events_with_spans`.
+
+    Args:
+        text: Markdown source.
+        parser: Parser name (see `list_parsers(supports_spans=True)`).
+        options: Common options; `None` for plain CommonMark.
+        on_unsupported: What to do with options the parser cannot honour:
+            `"warn"`, `"raise"` or `"ignore"`.
+        parser_options: Parser-specific options, see the parser class.
+
+    Raises:
+        ValueError: Unknown parser name.
+        MissingDependencyError: No suitable parser is installed.
+        NotImplementedError: The named parser does not report source positions.
+    """
+    if parser is None:
+        cls = next(
+            (c for c in parsers.registry if c.supports_spans and c.is_available()),
+            None,
+        )
+        if cls is None:
+            extras = ", ".join(sorted({c.extra for c in parsers.registry if c.supports_spans}))
+            msg = (
+                "No Markdown parser with source positions is installed. "
+                f"Install one of the extras: {extras}"
+            )
+            raise MissingDependencyError(msg)
+        md = cls(options, on_unsupported=on_unsupported, **parser_options)
+    else:
+        md = get_parser(parser, options, on_unsupported=on_unsupported, **parser_options)
+    return md.iter_events_with_spans(text)
+
+
 def to_markdown(
     html: str,
     *,
@@ -153,17 +197,22 @@ def get_converter_class(name: str) -> type[HtmlToMarkdownConverter]:
     return converters.registry.get(name)
 
 
-def list_parsers(*, available_only: bool = False, supports_iter: bool = False) -> list[str]:
+def list_parsers(
+    *, available_only: bool = False, supports_iter: bool = False, supports_spans: bool = False
+) -> list[str]:
     """Names of the registered parsers, in order of preference.
 
     Args:
         available_only: Only parsers whose package is installed.
         supports_iter: Only parsers that implement `iter_events`.
+        supports_spans: Only parsers that implement `iter_events_with_spans`.
     """
     return [
         c.name
         for c in parsers.registry
-        if (not available_only or c.is_available()) and (not supports_iter or c.supports_iter)
+        if (not available_only or c.is_available())
+        and (not supports_iter or c.supports_iter)
+        and (not supports_spans or c.supports_spans)
     ]
 
 
