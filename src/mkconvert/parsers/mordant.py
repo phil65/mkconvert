@@ -21,6 +21,7 @@ class MordantParser(MarkdownParser):
     name = "mordant"
     requires = ("mordant",)
     extra = "mordant"
+    releases_gil: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
         "strikethrough",

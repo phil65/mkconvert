@@ -1,8 +1,11 @@
 """Shared machinery for parsers and converters: options, errors, registry."""
 
 from abc import ABC, abstractmethod
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 import warnings
 
@@ -10,7 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
 
 
 _PACKAGE_DIR = str(Path(__file__).parent)
@@ -62,6 +65,10 @@ class Backend[O: Options](ABC):
     supported_options: ClassVar[frozenset[str]]
     """Common options this backend can set to a non-default value."""
     options_class: ClassVar[type[Options]]
+    releases_gil: ClassVar[bool] = False
+    """Whether other threads run while `convert` works (the library releases the GIL)."""
+    serialized: ClassVar[bool] = False
+    """Whether calls to `convert` hold a lock (the library keeps per-document state)."""
 
     def __init__(self, options: O | None = None, *, on_unsupported: OnUnsupported = "warn"):
         """Check dependencies and options.
@@ -117,8 +124,38 @@ class Backend[O: Options](ABC):
     def convert(self, text: str) -> str:
         """Convert `text` and return the result."""
 
+    def convert_many(self, texts: Iterable[str], *, workers: int | None = None) -> list[str]:
+        """Convert many texts, in threads where that is faster; results in input order.
+
+        Args:
+            texts: The texts to convert.
+            workers: Number of threads. `None` picks `default_workers()`: one per CPU (at
+                most 32) on a free-threaded Python or if the backend releases the GIL,
+                else 1, which converts one after the other without threads.
+        """
+        items = list(texts)
+        if workers is None:
+            workers = self.default_workers()
+        if workers <= 1 or len(items) <= 1:
+            return [self.convert(text) for text in items]
+        with ThreadPoolExecutor(max_workers=min(workers, len(items))) as pool:
+            return list(pool.map(self.convert, items))
+
+    @classmethod
+    def default_workers(cls) -> int:
+        """Threads `convert_many` uses by default: more than 1 only where they run at once."""
+        if cls.serialized or not (cls.releases_gil or is_free_threaded()):
+            return 1
+        return min(32, os.cpu_count() or 1)
+
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.options!r})"
+
+
+def is_free_threaded() -> bool:
+    """Whether this Python runs without the GIL (a free-threaded build, GIL disabled)."""
+    is_gil_enabled = getattr(sys, "_is_gil_enabled", None)
+    return is_gil_enabled is not None and not is_gil_enabled()
 
 
 class Registry[B: Backend[Any]]:

@@ -25,6 +25,7 @@ class CmarkgfmParser(MarkdownParser):
     name = "cmarkgfm"
     requires = ("cmarkgfm",)
     extra = "cmarkgfm"
+    serialized: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
         "strikethrough",

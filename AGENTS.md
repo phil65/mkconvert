@@ -14,7 +14,8 @@ options. Every backend is an optional extra.
   installed**: backends import their library inside `__init__`/`convert`.
 - `src/mkconvert/_core.py`: `Options` (frozen pydantic base; `changed()` = non-default fields),
   `Backend[O]` ABC (`name`, `requires`, `extra`, `supported_options`, `is_available()`,
-  `unsupported()`, option check with `on_unsupported` = warn/raise/ignore), `Registry`, errors
+  `unsupported()`, option check with `on_unsupported` = warn/raise/ignore, `convert_many()`
+  with `default_workers()` from `releases_gil` / `serialized` / `is_free_threaded()`), `Registry`, errors
   (`MissingDependencyError`, `UnsupportedOptionError`, `UnsupportedOptionWarning`).
 - `src/mkconvert/parsers/base.py`: `MarkdownOptions` (defaults = plain CommonMark, raw HTML on)
   and `MarkdownParser` (`convert()` strips front matter generically, then calls `_render()`;
@@ -126,4 +127,8 @@ the weekly run the full one. Pre-commit hooks run ruff/ty on commit and pytest o
   at the start of a paragraph gets `\~~` when `definition_lists` is on. No dollar-math plugin
   works with mdformat 1.x, so `math` is unsupported. comrak's formatter puts
   `<!-- end list -->` between a list and a following block.
+- `releases_gil` is measured, not documented upstream: pyromark, mordant and
+  html-to-markdown run in parallel threads on a GIL build; comrak, cmarkgfm and htmd don't.
+  `serialized` marks backends whose `convert` holds a lock (cmarkgfm, marko, markdown2,
+  python-markdown): `convert_many` stays sequential for them.
 - `schemez` is an intentionally kept (unused) dependency; deptry ignores it.

@@ -22,6 +22,7 @@ class HtmlToMarkdownRsConverter(HtmlToMarkdownConverter):
     name = "html-to-markdown"
     requires = ("html_to_markdown",)
     extra = "html-to-markdown"
+    releases_gil: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "heading_style",
         "bullet_marker",

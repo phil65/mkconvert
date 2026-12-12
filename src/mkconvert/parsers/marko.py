@@ -69,6 +69,7 @@ class MarkoParser(MarkdownParser):
     name = "marko"
     requires = ("marko",)
     extra = "marko"
+    serialized: ClassVar[bool] = True
     supports_iter: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",

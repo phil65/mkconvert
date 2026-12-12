@@ -78,6 +78,19 @@ from mkconvert import ComrakParser
 html = ComrakParser(MarkdownOptions(tables=True), header_id_prefix="h-").convert("| a |\n|---|")
 ```
 
+### Many documents
+
+`convert_many` (on every parser, converter and formatter) converts a batch, in threads where
+they actually run at the same time: on a free-threaded Python (3.14t), or with backends that
+release the GIL (pyromark, mordant, html-to-markdown). Elsewhere it converts one after the
+other. Results keep the input order; `workers=` overrides the thread count.
+
+```python
+parser = mkconvert.get_parser("pyromark", MarkdownOptions.gfm())
+pages = parser.convert_many(texts)               # threads: pyromark releases the GIL
+pages = parser.convert_many(texts, workers=1)    # sequential
+```
+
 Without `parser=`, the first installed parser is used, in this order: comrak, pyromark,
 mordant, cmarkgfm, mistune, markdown-it-py, marko, markdown2, python-markdown, markdown-it-pyrs.
 `mkconvert.list_parsers(available_only=True)` lists the installed ones. A missing package

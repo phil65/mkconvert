@@ -22,6 +22,7 @@ class Markdown2Parser(MarkdownParser):
     name = "markdown2"
     requires = ("markdown2",)
     extra = "markdown2"
+    serialized: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
         "strikethrough",

@@ -33,6 +33,7 @@ class PyromarkParser(MarkdownParser):
     name = "pyromark"
     requires = ("pyromark",)
     extra = "pyromark"
+    releases_gil: ClassVar[bool] = True
     supports_iter: ClassVar[bool] = True
     supports_spans: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({

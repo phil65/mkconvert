@@ -52,6 +52,7 @@ class PythonMarkdownParser(MarkdownParser):
     name = "python-markdown"
     requires = ("markdown", "pymdownx")
     extra = "markdown"
+    serialized: ClassVar[bool] = True
     supports_iter: ClassVar[bool] = True
     supported_options: ClassVar[frozenset[str]] = frozenset({
         "tables",
