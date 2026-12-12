@@ -16,7 +16,13 @@ if TYPE_CHECKING:
     from mkconvert._core import OnUnsupported, Options
 
 
-RENDER_ONLY_OPTIONS = frozenset({"heading_ids", "hard_breaks", "smart_punctuation", "raw_html"})
+RENDER_ONLY_OPTIONS = frozenset({
+    "heading_ids",
+    "slugify",
+    "hard_breaks",
+    "smart_punctuation",
+    "raw_html",
+})
 """Options that only change the HTML output: formatters ignore them."""
 
 

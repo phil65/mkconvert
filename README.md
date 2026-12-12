@@ -113,6 +113,19 @@ can do (`mkconvert.get_parser_class("pyromark").supported_options`). Setting an 
 parser can't honour warns (`UnsupportedOptionWarning`) and is ignored;
 `on_unsupported="raise"` raises `UnsupportedOptionError` instead, `"ignore"` stays quiet.
 
+Each parser makes heading ids its own way (accents, punctuation, `-1` or `_1` for repeats). For
+anchors that don't depend on the parser, pass a slug function: mkconvert then sets the ids
+itself (in the HTML and in `iter_events`), unique with `-1`, `-2`, ..., and every parser
+supports `heading_ids`. `github_slug` makes GitHub's anchors:
+
+```python
+from mkconvert import MarkdownOptions, github_slug, to_html
+
+options = MarkdownOptions(heading_ids=True, slugify=github_slug)
+to_html("# Ünïcode & Co\n\n# Ünïcode & Co", parser="pyromark", options=options)
+# '<h1 id="ünïcode--co">Ünïcode &amp; Co</h1>\n<h1 id="ünïcode--co-1">...'
+```
+
 `raw_html=False` keeps raw HTML out of the output, but it is no sanitizer. For untrusted input
 run the result through `mkconvert.sanitize(html)` (nh3).
 

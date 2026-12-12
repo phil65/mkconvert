@@ -48,7 +48,8 @@ CASES: dict[str, tuple[Any, str, Callable[[str], bool]]] = {
 
 
 def test_cases_cover_all_options() -> None:
-    assert set(CASES) == set(MarkdownOptions.model_fields)
+    # `slugify` only changes how heading ids are made: see test_slugs.py
+    assert set(CASES) == set(MarkdownOptions.model_fields) - {"slugify"}
 
 
 def test_supported_options_are_known(parser_cls: type[MarkdownParser]) -> None:

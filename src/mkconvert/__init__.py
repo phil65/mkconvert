@@ -59,6 +59,7 @@ from mkconvert.api import (
     to_markdown,
 )
 from mkconvert.events import Event, Tag
+from mkconvert.slugs import github_slug
 from mkconvert.utils import extract_title, sanitize, split_front_matter
 
 __all__ = [
@@ -97,6 +98,7 @@ __all__ = [
     "get_formatter",
     "get_parser",
     "get_parser_class",
+    "github_slug",
     "iter_events",
     "iter_events_with_spans",
     "list_converters",

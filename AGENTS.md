@@ -36,6 +36,11 @@ options. Every backend is an optional extra.
   (`render_commonmark`), `MdformatFormatter` (mdformat + plugins).
 - `src/mkconvert/api.py`: `to_html`, `to_markdown`, `format_markdown`, `get_parser`,
   `get_converter`, `get_formatter`, `get_*_class`, `list_*`, `register_*`.
+- `src/mkconvert/slugs.py`: `github_slug`, and the passes behind `MarkdownOptions.slugify`:
+  `assign_heading_ids` (rewrites `<hN>` ids in the HTML, plus `href="#old"` permalinks inside
+  the heading) and `assign_event_ids` (buffers each heading's events). Applied in
+  `MarkdownParser.convert` / `iter_events*`; `unsupported()` drops `slugify` and, with it,
+  `heading_ids`, so every parser gets ids.
 - `src/mkconvert/utils.py`: `split_front_matter`, `extract_title` (stdlib `HTMLParser`),
   `sanitize` (nh3).
 - `benchmark/bench.py` + `benchmark/cases/*.txt`: parser speed comparison (not shipped).
