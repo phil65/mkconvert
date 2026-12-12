@@ -32,6 +32,7 @@ class Markdown2Parser(MarkdownParser):
         "hard_breaks",
         "smart_punctuation",
         "raw_html",
+        "wikilinks",
         "front_matter",
     })
 
@@ -69,6 +70,7 @@ class Markdown2Parser(MarkdownParser):
             "alerts": (o.alerts, None),
             "breaks": (o.hard_breaks, {"on_newline": True}),
             "smarty-pants": (o.smart_punctuation, None),
+            "wiki-links": (o.wikilinks, None),
         }
         all_extras = {name: value for name, (enabled, value) in selected.items() if enabled}
         all_extras.update(extras or {})

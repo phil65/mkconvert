@@ -67,6 +67,16 @@ class MarkdownOptions(Options):
     """`$inline$` and `$$display$$` math, rendered as markup for MathJax / KaTeX."""
     definition_lists: bool = False
     """`Term` followed by `: definition` lines -> `<dl>`."""
+    superscript: bool = False
+    """`^text^` -> `<sup>`."""
+    subscript: bool = False
+    """`~text~` -> `<sub>` (with `strikethrough`, `~~text~~` stays `<del>`)."""
+    mark: bool = False
+    """`==text==` -> `<mark>`."""
+    heading_attributes: bool = False
+    """`# Heading {#id .class}`: explicit id and classes for a heading."""
+    wikilinks: bool = False
+    """`[[Page]]` -> a link to `Page` (the URL form depends on the parser)."""
     hard_breaks: bool = False
     """Render every newline inside a paragraph as `<br>`."""
     smart_punctuation: bool = False

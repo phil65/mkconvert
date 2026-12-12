@@ -32,6 +32,7 @@ class MordantParser(MarkdownParser):
         "definition_lists",
         "hard_breaks",
         "raw_html",
+        "heading_attributes",
         "front_matter",
     })
 
@@ -57,7 +58,8 @@ class MordantParser(MarkdownParser):
             options: Common options.
             on_unsupported: See `Backend`.
             xhtml: Emit XHTML-style self-closing tags (`<br />`).
-            attributes: Parse Pandoc-style heading/block attributes (`{#id .class}`).
+            attributes: Parse Pandoc-style heading/block attributes (`{#id .class}`); the
+                common `heading_attributes` option turns this on.
             escaped_space: Support escaped spaces.
             emoji: Enable `:shortcode:` emoji replacement.
             diagram: Enable Mermaid diagram rendering.
@@ -100,7 +102,7 @@ class MordantParser(MarkdownParser):
             link_attributes=link_attributes,
         )
         self._parse_opts = mordant.ParseOptions(
-            attributes=attributes,
+            attributes=o.heading_attributes or attributes,
             auto_heading_ids=o.heading_ids,
             escaped_space=escaped_space,
             engines=self._engines,

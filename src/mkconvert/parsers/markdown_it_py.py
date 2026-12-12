@@ -41,6 +41,8 @@ class MarkdownItPyParser(MarkdownParser):
         "hard_breaks",
         "smart_punctuation",
         "raw_html",
+        "superscript",
+        "subscript",
         "front_matter",
     })
 
@@ -107,6 +109,14 @@ class MarkdownItPyParser(MarkdownParser):
             from mdit_py_plugins.deflist import deflist_plugin
 
             md.use(deflist_plugin)
+        if o.superscript:
+            from mdit_py_plugins.superscript import superscript_plugin
+
+            md.use(superscript_plugin)
+        if o.subscript:
+            from mdit_py_plugins.subscript import sub_plugin
+
+            md.use(sub_plugin)
         for plugin in plugins:
             func, kwargs = plugin if isinstance(plugin, tuple) else (plugin, {})
             md.use(func, **kwargs)
@@ -144,6 +154,8 @@ _SIMPLE_TAGS: dict[str, ev.Tag] = {
     "em": ev.Emphasis(),
     "strong": ev.Strong(),
     "s": ev.Strikethrough(),
+    "sup": ev.Superscript(),
+    "sub": ev.Subscript(),
     "thead": ev.TableHead(),
     "tbody": ev.TableBody(),
     "tr": ev.TableRow(),

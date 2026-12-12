@@ -35,6 +35,15 @@ CASES: dict[str, tuple[Any, str, Callable[[str], bool]]] = {
     "alerts": (True, "> [!NOTE]\n> Careful\n", lambda h: "[!NOTE]" not in h),
     "math": (True, "Inline $x^2$ math\n", lambda h: "$x^2$" not in h),
     "definition_lists": (True, "Term\n: Definition\n", lambda h: "<dl>" in h),
+    "superscript": (True, "a ^sup^ b\n", lambda h: "<sup>sup</sup>" in h),
+    "subscript": (True, "a ~sub~ b\n", lambda h: "<sub>sub</sub>" in h),
+    "mark": (True, "a ==hi== b\n", lambda h: "<mark>hi</mark>" in h),
+    "heading_attributes": (
+        True,
+        "# Head {#custom .cls}\n",
+        lambda h: 'id="custom"' in h and 'class="cls"' in h and "{" not in h,
+    ),
+    "wikilinks": (True, "See [[Page]].\n", lambda h: "<a " in h and "[[" not in h),
     "hard_breaks": (True, "a\nb\n", lambda h: "<br" in h),
     "smart_punctuation": (True, '"quoted"\n', lambda h: "“" in unescape(h)),
     "raw_html": (

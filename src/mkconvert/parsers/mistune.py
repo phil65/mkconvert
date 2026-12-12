@@ -86,6 +86,9 @@ class MistuneParser(MarkdownParser):
         "definition_lists",
         "hard_breaks",
         "raw_html",
+        "superscript",
+        "subscript",
+        "mark",
         "front_matter",
     })
 
@@ -117,6 +120,9 @@ class MistuneParser(MarkdownParser):
             "footnotes": o.footnotes,
             "math": o.math,
             "def_list": o.definition_lists,
+            "superscript": o.superscript,
+            "subscript": o.subscript,
+            "mark": o.mark,
         }
         names: list[str | Callable[..., None]] = [n for n, enabled in selected.items() if enabled]
         names += [p for p in plugins if p not in names]
@@ -219,6 +225,9 @@ def _walk_token(tok: dict[str, Any]) -> Iterator[ev.Event]:
         "emphasis": ev.Emphasis(),
         "strong": ev.Strong(),
         "strikethrough": ev.Strikethrough(),
+        "superscript": ev.Superscript(),
+        "subscript": ev.Subscript(),
+        "mark": ev.Mark(),
         "table_body": ev.TableBody(),
         "table_row": ev.TableRow(),
         "def_list": ev.DefinitionList(),

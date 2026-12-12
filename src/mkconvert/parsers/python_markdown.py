@@ -66,6 +66,11 @@ class PythonMarkdownParser(MarkdownParser):
         "hard_breaks",
         "smart_punctuation",
         "raw_html",
+        "superscript",
+        "subscript",
+        "mark",
+        "heading_attributes",
+        "wikilinks",
         "front_matter",
     })
 
@@ -94,7 +99,11 @@ class PythonMarkdownParser(MarkdownParser):
         o = self.options
         selected = {
             "tables": o.tables,
-            "pymdownx.tilde": o.strikethrough,
+            "pymdownx.tilde": o.strikethrough or o.subscript,
+            "pymdownx.caret": o.superscript,
+            "pymdownx.mark": o.mark,
+            "attr_list": o.heading_attributes,
+            "wikilinks": o.wikilinks,
             "pymdownx.magiclink": o.autolinks,
             "pymdownx.tasklist": o.task_lists,
             "footnotes": o.footnotes,
@@ -109,7 +118,8 @@ class PythonMarkdownParser(MarkdownParser):
         exts += [name for name, enabled in selected.items() if enabled]
         exts += list(extensions)
         configs: dict[str, Any] = {
-            "pymdownx.tilde": {"subscript": False},
+            "pymdownx.tilde": {"delete": o.strikethrough, "subscript": o.subscript},
+            "pymdownx.caret": {"insert": False},
             "pymdownx.arithmatex": {"generic": True},
             "pymdownx.quotes": {"callouts": True},
         }
@@ -332,6 +342,12 @@ def _walk_et(
         tag = ev.Strong()
     elif tag_name in ("del", "s"):
         tag = ev.Strikethrough()
+    elif tag_name == "sup" and not el.get("id", "").startswith("fnref"):
+        tag = ev.Superscript()
+    elif tag_name == "sub":
+        tag = ev.Subscript()
+    elif tag_name == "mark":
+        tag = ev.Mark()
     elif tag_name == "a":
         tag = ev.Link(url=_text(el.get("href", "")), title=_text(el.get("title", "")))
     elif tag_name == "table":

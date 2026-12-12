@@ -62,10 +62,10 @@ html = mkconvert.to_html("# Hello\n\n~~old~~ **new**", options=MarkdownOptions.g
 
 # Pick a parser, add common options and parser-specific ones:
 html = mkconvert.to_html(
-    "# Title\n\nx^2^",
+    "# Title\n\nx ^2^ ||secret||",
     parser="comrak",
-    options=MarkdownOptions(heading_ids=True, footnotes=True),
-    superscript=True,  # comrak-specific
+    options=MarkdownOptions(heading_ids=True, footnotes=True, superscript=True),
+    spoiler=True,  # comrak-specific
 )
 
 # Reuse a configured parser for many documents:
@@ -100,6 +100,11 @@ except that a leading `---` front matter block is dropped (`front_matter=False` 
 | `alerts` | ✓ | ✓ | – | – | – | – | ✓ | ✓ | ✓ | ✓³ |
 | `math` | ✓ | ✓ | – | ✓ | – | ✓ | ✓ | – | – | ✓ |
 | `definition_lists` | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | – | ✓ |
+| `superscript` | ✓ | ✓ | – | – | – | ✓ | ✓ | – | – | ✓ |
+| `subscript` | ✓ | ✓ | – | – | – | ✓ | ✓ | – | – | ✓ |
+| `mark` | ✓ | – | – | – | – | ✓ | – | – | – | ✓ |
+| `heading_attributes` | – | ✓ | – | ✓ | – | – | – | – | – | ✓ |
+| `wikilinks` | ✓⁴ | ✓⁴ | – | – | – | – | – | – | ✓ | ✓ |
 | `hard_breaks` | ✓ | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `smart_punctuation` | ✓ | ✓ | ✓ | – | ✓ | – | ✓ | – | ✓ | ✓ |
 | `raw_html=False` | ✓ | – | ✓ | ✓² | ✓² | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -107,6 +112,8 @@ except that a leading `---` front matter block is dropped (`front_matter=False` 
 
 ¹ bare `https://` URLs only, not `www.` ² raw HTML is omitted instead of escaped.
 ³ as admonitions (`pymdownx.quotes` callouts: `<div class="admonition note">`).
+⁴ also `[[Page|Title]]`; python-markdown and markdown2 link `[[Some Page]]` to `/Some_Page/`,
+comrak and pyromark to `Some%20Page`.
 
 Each option is documented on `MarkdownOptions`. A parser's `supported_options` tells what it
 can do (`mkconvert.get_parser_class("pyromark").supported_options`). Setting an option the
@@ -135,8 +142,8 @@ Passed as keyword arguments to `to_html` / `get_parser` or the parser class:
 
 | Parser | Options |
 |---|---|
-| `comrak` | `header_id_prefix`, `tagfilter`, `superscript`, `subscript`, `underline`, `spoiler`, `greentext`, `wikilinks`, `multiline_block_quotes`, `math_code`, `relaxed_autolinks`, `relaxed_tasklist_matching`, `default_info_string`, `github_pre_lang`, `full_info_string`, `sourcepos` |
-| `pyromark` | `heading_attributes`, `superscript`, `subscript`, `wikilinks`, `old_footnotes`, `highlight` |
+| `comrak` | `header_id_prefix`, `tagfilter`, `underline`, `spoiler`, `greentext`, `multiline_block_quotes`, `math_code`, `relaxed_autolinks`, `relaxed_tasklist_matching`, `default_info_string`, `github_pre_lang`, `full_info_string`, `sourcepos` |
+| `pyromark` | `old_footnotes`, `highlight` |
 | `markdown-it-pyrs` | `xhtml`, `sourcepos`, `plugins` (deprecated parser) |
 | `markdown-it-py` | `plugins` (mdit-py-plugins, e.g. `admon_plugin`), `xhtml`, `heading_levels` |
 | `mordant` | `xhtml`, `attributes`, `escaped_space`, `emoji`, `diagram`, `fenced_div`, `link_attributes`, `highlight`, `highlighting_theme`, `highlighting_mode` |

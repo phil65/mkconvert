@@ -312,3 +312,42 @@ def test_heading_ids_match_html(parser_cls: type[MarkdownParser]) -> None:
     html = md.convert(text)
     for heading_id in ids:
         assert f'id="{heading_id}"' in html
+
+
+@pytest.mark.parametrize(
+    ("option", "source", "tag"),
+    [
+        ("superscript", "a ^sup^ b\n", ev.Superscript()),
+        ("subscript", "a ~sub~ b ~~del~~\n", ev.Subscript()),
+        ("mark", "a ==hi== b\n", ev.Mark()),
+    ],
+)
+def test_inline_extension_events(
+    parser_cls: type[MarkdownParser], option: str, source: str, tag: ev.Tag
+) -> None:
+    if not parser_cls.supports_iter or option not in parser_cls.supported_options:
+        pytest.skip()
+    strike = "strikethrough" in parser_cls.supported_options
+    options = MarkdownOptions(**{option: True, "strikethrough": strike})
+    stream = list(parser_cls(options).iter_events(source))
+    _assert_balanced(stream)
+    start = stream.index(ev.Start(tag))
+    assert stream[start + 1 : start + 3] == [ev.Text(source.split()[1].strip("^~=")), ev.End(tag)]
+    if option == "subscript" and strike:
+        assert ev.Start(ev.Strikethrough()) in stream
+
+
+def test_heading_attribute_and_wikilink_events(parser_cls: type[MarkdownParser]) -> None:
+    supported = parser_cls.supported_options
+    if not parser_cls.supports_iter or not {"heading_attributes", "wikilinks"} & supported:
+        pytest.skip()
+    options = MarkdownOptions(
+        heading_attributes="heading_attributes" in supported, wikilinks="wikilinks" in supported
+    )
+    stream = list(parser_cls(options).iter_events("# Head {#custom}\n\nSee [[Page]].\n"))
+    _assert_balanced(stream)
+    starts = [e.tag for e in stream if isinstance(e, ev.Start)]
+    if options.heading_attributes:
+        assert ev.Heading(level=1, id="custom") in starts
+    if options.wikilinks:
+        assert any(isinstance(t, ev.Link) and "Page" in t.url for t in starts)

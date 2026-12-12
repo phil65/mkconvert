@@ -44,6 +44,10 @@ class PyromarkParser(MarkdownParser):
         "math",
         "definition_lists",
         "smart_punctuation",
+        "superscript",
+        "subscript",
+        "heading_attributes",
+        "wikilinks",
         "front_matter",
     })
 
@@ -64,10 +68,10 @@ class PyromarkParser(MarkdownParser):
         Args:
             options: Common options.
             on_unsupported: See `Backend`.
-            heading_attributes: `# Heading {#id .class}` attributes.
-            superscript: `^sup^`.
-            subscript: `~sub~`.
-            wikilinks: `[[wikilinks]]`.
+            heading_attributes: Same as the common `heading_attributes` option.
+            superscript: Same as the common `superscript` option.
+            subscript: Same as the common `subscript` option.
+            wikilinks: Same as the common `wikilinks` option.
             old_footnotes: Footnotes with the older, looser pulldown-cmark syntax.
             highlight: Syntax-highlight code blocks with this theme.
         """
@@ -85,10 +89,10 @@ class PyromarkParser(MarkdownParser):
             flags.ENABLE_MATH: o.math,
             flags.ENABLE_DEFINITION_LIST: o.definition_lists,
             flags.ENABLE_SMART_PUNCTUATION: o.smart_punctuation,
-            flags.ENABLE_HEADING_ATTRIBUTES: heading_attributes,
-            flags.ENABLE_SUPERSCRIPT: superscript,
-            flags.ENABLE_SUBSCRIPT: subscript,
-            flags.ENABLE_WIKILINKS: wikilinks,
+            flags.ENABLE_HEADING_ATTRIBUTES: o.heading_attributes or heading_attributes,
+            flags.ENABLE_SUPERSCRIPT: o.superscript or superscript,
+            flags.ENABLE_SUBSCRIPT: o.subscript or subscript,
+            flags.ENABLE_WIKILINKS: o.wikilinks or wikilinks,
             flags.ENABLE_OLD_FOOTNOTES: old_footnotes,
         }
         value = flags(0)
@@ -242,6 +246,8 @@ def _pyromark_start_tag(start: Any) -> ev.Tag | None:
             "Emphasis": ev.Emphasis(),
             "Strong": ev.Strong(),
             "Strikethrough": ev.Strikethrough(),
+            "Superscript": ev.Superscript(),
+            "Subscript": ev.Subscript(),
             "DefinitionList": ev.DefinitionList(),
             "DefinitionListTitle": ev.DefinitionTerm(),
             "DefinitionListDefinition": ev.DefinitionDescription(),

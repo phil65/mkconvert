@@ -65,6 +65,21 @@ class Strikethrough:
 
 
 @dataclass(frozen=True, slots=True)
+class Superscript:
+    """Superscript inline span (`^text^`)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Subscript:
+    """Subscript inline span (`~text~`)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Mark:
+    """Highlighted inline span (`==text==`)."""
+
+
+@dataclass(frozen=True, slots=True)
 class Link:
     """A hyperlink (`[label](url "title")`)."""
 
@@ -142,6 +157,9 @@ type Tag = (
     | Emphasis
     | Strong
     | Strikethrough
+    | Superscript
+    | Subscript
+    | Mark
     | Link
     | Image
     | Table
@@ -301,6 +319,7 @@ __all__ = [
     "Link",
     "List",
     "ListItem",
+    "Mark",
     "Math",
     "Paragraph",
     "SoftBreak",
@@ -308,6 +327,8 @@ __all__ = [
     "Start",
     "Strikethrough",
     "Strong",
+    "Subscript",
+    "Superscript",
     "Table",
     "TableBody",
     "TableCell",

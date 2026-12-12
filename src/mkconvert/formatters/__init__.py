@@ -74,6 +74,10 @@ class ComrakFormatter(MarkdownFormatter):
         "alerts",
         "math",
         "definition_lists",
+        "superscript",
+        "subscript",
+        "mark",
+        "wikilinks",
         "front_matter",
     })
 
@@ -106,6 +110,10 @@ class ComrakFormatter(MarkdownFormatter):
         ext.alerts = o.alerts
         ext.math_dollars = o.math
         ext.description_lists = o.definition_lists
+        ext.superscript = o.superscript
+        ext.subscript = o.subscript
+        ext.highlight = o.mark
+        ext.wikilinks_title_after_pipe = o.wikilinks
         render = comrak.RenderOptions()
         render.unsafe_ = True
         render.width = wrap or 0

@@ -29,6 +29,10 @@ class ComrakParser(MarkdownParser):
         "hard_breaks",
         "smart_punctuation",
         "raw_html",
+        "superscript",
+        "subscript",
+        "mark",
+        "wikilinks",
         "front_matter",
     })
 
@@ -61,12 +65,12 @@ class ComrakParser(MarkdownParser):
             on_unsupported: See `Backend`.
             header_id_prefix: Prefix for heading ids (with `heading_ids`).
             tagfilter: GFM tag filter: escape `<script>`, `<iframe>`, ... in raw HTML.
-            superscript: `^sup^`.
-            subscript: `~sub~`.
+            superscript: Same as the common `superscript` option.
+            subscript: Same as the common `subscript` option.
             underline: `__underline__`.
             spoiler: `||spoiler||`.
             greentext: `> greentext` lines without blockquote nesting.
-            wikilinks: `[[url|title]]` wikilinks.
+            wikilinks: Same as the common `wikilinks` option (`[[url|title]]`).
             multiline_block_quotes: `>>>` fenced block quotes.
             math_code: `` $`math`$ `` math syntax.
             relaxed_autolinks: Looser autolink detection (with `autolinks`).
@@ -91,12 +95,13 @@ class ComrakParser(MarkdownParser):
         ext.math_dollars = o.math
         ext.description_lists = o.definition_lists
         ext.tagfilter = tagfilter
-        ext.superscript = superscript
-        ext.subscript = subscript
+        ext.superscript = o.superscript or superscript
+        ext.subscript = o.subscript or subscript
+        ext.highlight = o.mark
         ext.underline = underline
         ext.spoiler = spoiler
         ext.greentext = greentext
-        ext.wikilinks_title_after_pipe = wikilinks
+        ext.wikilinks_title_after_pipe = o.wikilinks or wikilinks
         ext.multiline_block_quotes = multiline_block_quotes
         ext.math_code = math_code
         parse = comrak.ParseOptions()
