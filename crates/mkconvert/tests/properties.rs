@@ -149,6 +149,6 @@ proptest! {
 
     #[test]
     fn formatting_does_not_panic(source in markdown()) {
-        format_markdown(&source, &everything(), FormatOptions::default());
+        let _ = format_markdown(&source, &everything(), FormatOptions::default());
     }
 }

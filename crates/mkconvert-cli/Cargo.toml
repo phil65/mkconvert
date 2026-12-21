@@ -1,0 +1,31 @@
+[package]
+name = "mkconvert-cli"
+description = "Command line for mkconvert: Markdown to HTML and back, formatting, parse events"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["markdown", "commonmark", "html", "cli", "formatter"]
+categories = ["command-line-utilities", "text-processing"]
+
+[lib]
+name = "mkconvert_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mkconvert"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+clap.workspace = true
+mkconvert = { version = "4.0.0", path = "../mkconvert" }
+serde.workspace = true
+serde_json.workspace = true
+similar.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,85 +1,39 @@
-default_language_version:
-  python: python3.14
-default_stages: [pre-commit]
-# `prek install` sets up all three (the tests run on push, commit messages are checked).
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
-# Hooks run with `uv run --no-sync`: they use the venv exactly as you synced it
-# (e.g. `uv sync --all-extras`). Plain `uv run` would re-sync without extras
-# and break tests that need them.
+default_stages: [pre-commit]
 repos:
-  # Phase 1: Fast basic checks (fail early)
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    # https://pre-commit.com/hooks.html
-    rev: v6.0.0
-    hooks:
-      - id: check-added-large-files
-      - id: check-case-conflict
-      - id: check-merge-conflict
-      - id: check-toml
-      - id: check-json
-      - id: check-xml
-      - id: check-yaml
-        args: [--allow-multiple-documents, --unsafe]
-      - id: detect-private-key
-      - id: debug-statements
-
-  # Phase 2: Code formatting (auto-fix, system commands)
   - repo: local
     hooks:
+      - id: rustfmt
+        name: rustfmt
+        entry: cargo fmt --all --check
+        language: system
+        types: [rust]
+        pass_filenames: false
+      - id: clippy
+        name: clippy
+        entry: cargo clippy --workspace --all-targets --locked -- -D warnings
+        language: system
+        files: \.rs$|Cargo\.(toml|lock)$
+        pass_filenames: false
       - id: ruff-format
-        name: ruff-format
-        entry: uv run --no-sync ruff format
+        name: ruff format
+        entry: uvx ruff@0.17.6 format --check
         language: system
-        types: [python]
-        require_serial: true
-      - id: ruff-fix
-        name: ruff-fix
-        entry: uv run --no-sync ruff check --fix
-        language: system
-        types: [python]
-        require_serial: true
-      - id: tombi-format
-        name: tombi-format
-        entry: uv run --no-sync tombi format pyproject.toml
-        language: system
-        files: ^pyproject\.toml$
-        require_serial: true
-
-  # Phase 3: Linting and type checking (system commands)
-  - repo: local
-    hooks:
+        types_or: [python, pyi]
       - id: ruff
-        name: ruff
-        entry: uv run --no-sync ruff check
+        name: ruff check
+        entry: uvx ruff@0.17.6 check
         language: system
-        types: [python]
-        require_serial: true
-      - id: ty
-        name: ty
-        entry: uv run --no-sync ty check
-        language: system
-        types: [python]
-        pass_filenames: false
-        require_serial: true
-
-  # Phase 4: Tests (most expensive, system command): on push, not on every commit. Commits
-  # stay fast (no long hook holding the index), and pushing several commits tests once.
-  - repo: local
-    hooks:
-      - id: pytest-check
-        name: pytest-check
-        entry: uv run --no-sync pytest
-        language: system
-        types: [python]
-        pass_filenames: false
-        always_run: true
-        require_serial: true
-        stages: [pre-push]
-
-  # Phase 5: Commit message validation (final)
-  - repo: https://github.com/commitizen-tools/commitizen
-    rev: v4.9.1
-    hooks:
-      - id: commitizen
+        types_or: [python, pyi]
+      - id: commit-message
+        name: conventional commit message
+        entry: '^(feat|fix|refactor|docs|test|build|ci|chore|perf)(\(.+\))?!?: '
+        language: pygrep
+        args: [--negate]
         stages: [commit-msg]
-        additional_dependencies: [typing-extensions]
+      - id: tests
+        name: cargo test
+        entry: cargo test --locked -p mkconvert -p mkconvert-cli
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

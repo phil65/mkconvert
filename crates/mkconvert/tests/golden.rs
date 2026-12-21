@@ -1,4 +1,4 @@
-//! Compares with what mkconvert 3.x produced (`scripts/record_golden.py`).
+//! Compares with what mkconvert 3.x produced (recorded with `scripts/record_golden.py` of commit 8445aaf).
 //!
 //! The intended differences (`docs/migration-4.md`) are applied to the old output first.
 

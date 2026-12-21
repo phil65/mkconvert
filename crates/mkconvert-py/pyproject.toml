@@ -1,0 +1,65 @@
+[build-system]
+requires = ["maturin>=1.16,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "mkconvert"
+description = "Markdown to HTML and back with fast Rust engines: common options, parse events with source positions, formatting, sanitizing"
+readme = "../../README.md"
+license = "MIT"
+requires-python = ">=3.14"
+dynamic = ["version"]
+authors = [
+  { name = "Philipp Temminghoff", email = "philipptemminghoff@googlemail.com" },
+]
+keywords = [
+  "commonmark",
+  "comrak",
+  "gfm",
+  "html",
+  "html-to-markdown",
+  "markdown",
+  "markdown-parser",
+  "pulldown-cmark",
+  "rust",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Python :: Free Threading :: 3 - Stable",
+  "Programming Language :: Rust",
+  "Topic :: Documentation",
+  "Topic :: Text Processing :: Markup :: HTML",
+  "Topic :: Text Processing :: Markup :: Markdown",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+yaml = ["pyyaml>=6.0"]
+
+[project.scripts]
+mkconvert = "mkconvert._cli:main"
+
+[project.urls]
+Documentation = "https://phil65.github.io/mkconvert/"
+Homepage = "https://phil65.github.io/mkconvert/"
+Issues = "https://github.com/phil65/mkconvert/issues"
+Source = "https://github.com/phil65/mkconvert"
+
+[dependency-groups]
+dev = ["pydantic>=2.12", "pytest>=9.0", "pyyaml>=6.0"]
+# For scripts/bench.py: the pure Python parsers as references.
+bench = ["markdown>=3.11", "markdown-it-py>=4.3", "mdit-py-plugins>=0.7"]
+
+[tool.maturin]
+features = ["pyo3/extension-module"]
+python-source = "python"
+module-name = "mkconvert._mkconvert"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
