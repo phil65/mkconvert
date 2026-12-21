@@ -181,7 +181,7 @@ fn tag_json(tag: &Tag) -> Value {
     };
     match tag {
         Tag::Heading { level, id } => json!(["Heading", { "level": level, "id": id }]),
-        Tag::Alert { kind } => json!(["Alert", { "kind": kind }]),
+        Tag::Alert { kind, title: None } => json!(["Alert", { "kind": kind }]),
         Tag::List { ordered, start } => json!(["List", { "ordered": ordered, "start": start }]),
         Tag::Link { url, title } => json!(["Link", { "url": url, "title": title }]),
         Tag::Image { url, title } => json!(["Image", { "url": url, "title": title }]),

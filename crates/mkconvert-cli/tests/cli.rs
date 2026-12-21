@@ -139,5 +139,8 @@ fn compare_and_list() {
         out.contains("pulldown-cmark  all options but autolinks, mark, comrak\n"),
         "{out}"
     );
-    assert!(out.contains("htmd            all options\n"), "{out}");
+    assert!(
+        out.contains("htmd            all options but bullet_marker\n"),
+        "{out}"
+    );
 }

@@ -7,7 +7,7 @@ use comrak::nodes::{Attributes, NodeValue, Sourcepos, TableAlignment};
 use comrak::{Arena, Node, Options, arena_tree::NodeEdge, create_formatter, parse_document};
 
 use super::collapse;
-use crate::event::Events;
+use crate::event::{CharOffsets, Events};
 use crate::slug::SlugRegistry;
 use crate::{Alignment, Event, Heading, MarkdownOptions, Span, Tag};
 
@@ -100,7 +100,7 @@ fn assign_ids<'a>(root: Node<'a>, o: &MarkdownOptions) -> Vec<Heading> {
             continue;
         };
         let level = heading.level;
-        let text = heading_text(node);
+        let text = heading_text(node, o);
         headings.push((
             node,
             Heading {
@@ -126,7 +126,7 @@ fn assign_ids<'a>(root: Node<'a>, o: &MarkdownOptions) -> Vec<Heading> {
     headings.into_iter().map(|(_, heading)| heading).collect()
 }
 
-fn heading_text<'a>(heading: Node<'a>) -> String {
+fn heading_text<'a>(heading: Node<'a>, o: &MarkdownOptions) -> String {
     let mut text = String::new();
     let mut images = 0;
     for edge in heading.traverse() {
@@ -137,22 +137,23 @@ fn heading_text<'a>(heading: Node<'a>) -> String {
                 NodeValue::Text(part) => text.push_str(part),
                 NodeValue::Code(code) => text.push_str(&code.literal),
                 NodeValue::Math(math) => text.push_str(&math.literal),
+                NodeValue::HtmlInline(html) if !o.raw_html => text.push_str(html),
+                NodeValue::EscapedTag(delimiter) => text.push_str(delimiter),
                 NodeValue::SoftBreak | NodeValue::LineBreak => text.push(' '),
                 _ => {}
             },
-            NodeEdge::End(node) => {
-                if matches!(node.data().value, NodeValue::Image(_)) {
-                    images -= 1;
-                }
-            }
+            NodeEdge::End(node) => match &node.data().value {
+                NodeValue::Image(_) => images -= 1,
+                NodeValue::EscapedTag(delimiter) if images == 0 => text.push_str(delimiter),
+                _ => {}
+            },
         }
     }
     collapse(&text)
 }
 
 pub(super) fn events(text: &str, o: &MarkdownOptions) -> Events {
-    let mut options = options(o);
-    options.parse.sourcepos_chars = true;
+    let options = options(o);
     let arena = Arena::new();
     let root = parse_document(&arena, text, &options);
     assign_ids(root, o);
@@ -182,7 +183,27 @@ pub(super) fn events(text: &str, o: &MarkdownOptions) -> Events {
         if matches!(data.value, NodeValue::Paragraph) && in_tight_item(node) {
             continue;
         }
-        let Some(tag) = tag(node, &data.value) else {
+        if let NodeValue::EscapedTag(delimiter) = &data.value {
+            // Delimiters that turned out to mean nothing, around their content.
+            let len = delimiter.chars().count();
+            let place = if entering {
+                Span {
+                    start: span.start,
+                    end: (span.start + len).min(span.end),
+                }
+            } else {
+                Span {
+                    start: span.end.saturating_sub(len).max(span.start),
+                    end: span.end,
+                }
+            };
+            if let Some((marker, span)) = checkbox.take() {
+                events.push(marker, span);
+            }
+            events.push(Event::Text(delimiter.to_string()), place);
+            continue;
+        }
+        let Some(tag) = tag(node, &data.value, o) else {
             continue;
         };
         let is_paragraph = tag == Tag::Paragraph;
@@ -214,7 +235,7 @@ pub(super) fn events(text: &str, o: &MarkdownOptions) -> Events {
                 let symbol = lines.span(item.symbol_sourcepos);
                 let marker = Span {
                     start: symbol.start.saturating_sub(1),
-                    end: (symbol.end + 1).min(lines.len),
+                    end: symbol.end + 1,
                 };
                 checkbox = Some((Event::TaskListMarker { checked }, marker));
             } else if let Some((marker, span)) = checkbox.take() {
@@ -273,7 +294,16 @@ fn leaf(value: &NodeValue, o: &MarkdownOptions) -> Option<Event> {
 }
 
 /// The tag of a container; `None` for nodes without one, whose children still count.
-fn tag<'a>(node: Node<'a>, value: &NodeValue) -> Option<Tag> {
+fn tag<'a>(node: Node<'a>, value: &NodeValue, o: &MarkdownOptions) -> Option<Tag> {
+    // As in the HTML.
+    let url = |url: &str| {
+        let dangerous = !o.raw_html && comrak::html::dangerous_url(url);
+        if dangerous {
+            String::new()
+        } else {
+            url.to_owned()
+        }
+    };
     Some(match value {
         NodeValue::Paragraph => Tag::Paragraph,
         NodeValue::Heading(heading) => Tag::Heading {
@@ -283,6 +313,7 @@ fn tag<'a>(node: Node<'a>, value: &NodeValue) -> Option<Tag> {
         NodeValue::BlockQuote | NodeValue::MultilineBlockQuote(_) => Tag::BlockQuote,
         NodeValue::Alert(alert) => Tag::Alert {
             kind: alert.alert_type.default_title().to_lowercase(),
+            title: alert.title.clone(),
         },
         NodeValue::List(list) => {
             let ordered = list.list_type == comrak::nodes::ListType::Ordered;
@@ -299,15 +330,15 @@ fn tag<'a>(node: Node<'a>, value: &NodeValue) -> Option<Tag> {
         NodeValue::Subscript => Tag::Subscript,
         NodeValue::Highlight => Tag::Mark,
         NodeValue::Link(link) => Tag::Link {
-            url: link.url.clone(),
+            url: url(&link.url),
             title: link.title.clone(),
         },
         NodeValue::WikiLink(link) => Tag::Link {
-            url: link.url.clone(),
+            url: url(&link.url),
             title: String::new(),
         },
         NodeValue::Image(link) => Tag::Image {
-            url: link.url.clone(),
+            url: url(&link.url),
             title: link.title.clone(),
         },
         NodeValue::Table(table) => Tag::Table {
@@ -366,39 +397,40 @@ fn in_tight_item<'a>(paragraph: Node<'a>) -> bool {
     }
 }
 
-/// Turns comrak's lines and columns into character offsets.
-struct Lines {
-    /// The offset of the first character of each line.
+/// Turns comrak's lines and columns (in bytes) into character offsets.
+struct Lines<'a> {
+    text: &'a str,
+    offsets: CharOffsets,
+    /// The offset of the first byte of each line.
     starts: Vec<usize>,
-    len: usize,
 }
 
-impl Lines {
-    fn new(text: &str) -> Self {
-        let mut starts = vec![0];
-        let mut len = 0;
-        let mut chars = text.chars().peekable();
-        while let Some(c) = chars.next() {
-            len += 1;
-            if c == '\n' || (c == '\r' && chars.peek() != Some(&'\n')) {
-                starts.push(len);
-            }
+impl<'a> Lines<'a> {
+    fn new(text: &'a str) -> Self {
+        let bytes = text.as_bytes();
+        let ends = bytes.iter().enumerate().filter(|&(i, byte)| {
+            *byte == b'\n' || (*byte == b'\r' && bytes.get(i + 1) != Some(&b'\n'))
+        });
+        let starts = std::iter::once(0).chain(ends.map(|(i, _)| i + 1)).collect();
+        Self {
+            text,
+            offsets: CharOffsets::new(text),
+            starts,
         }
-        Self { starts, len }
     }
 
-    /// Positions count from 1 and include the last character.
+    /// Positions count from 1 and include the last byte.
     fn span(&self, position: Sourcepos) -> Span {
-        let line = |line: usize| {
-            let index = line.saturating_sub(1);
-            self.starts.get(index).copied().unwrap_or(self.len)
+        let offset = |line: usize, column: usize| {
+            let start = self.starts.get(line.saturating_sub(1));
+            let byte = start.map_or(self.text.len(), |start| start + column);
+            self.offsets.get(self.text, byte.min(self.text.len()))
         };
-        let start = line(position.start.line) + position.start.column.saturating_sub(1);
-        let end = line(position.end.line) + position.end.column;
-        let start = start.min(self.len);
+        let start = offset(position.start.line, position.start.column.saturating_sub(1));
+        let end = offset(position.end.line, position.end.column);
         Span {
             start,
-            end: end.clamp(start, self.len),
+            end: end.max(start),
         }
     }
 }

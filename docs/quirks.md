@@ -7,6 +7,8 @@ What still differs between the engines, although the options are the same.
 | | comrak | pulldown-cmark |
 |---|---|---|
 | Alerts | `<div class="markdown-alert markdown-alert-note">` with a title | `<blockquote class="markdown-alert-note">` without one |
+| Alert with a title (`> [!NOTE] Title`) | an alert with that title | a block quote that starts with `[!NOTE] Title` |
+| `![[pic.png]]` (`wikilinks`) | a link | an image |
 | Table alignment | `align="right"` | `style="text-align: right"` |
 | Math | `<span data-math-style="inline">` | `<span class="math math-inline">` |
 | Footnotes | a section at the end, with links back | where they are defined, no links back |

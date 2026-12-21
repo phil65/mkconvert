@@ -198,7 +198,7 @@ impl MarkdownEngine {
         set_names(checks)
     }
 
-    /// The first engine that supports every option that is set.
+    /// The first engine that supports every option that is set, or else the most of them.
     #[must_use]
     pub fn for_options(options: &MarkdownOptions) -> Self {
         first_supporting(Self::ALL, |engine| engine.unsupported(options))
@@ -378,7 +378,7 @@ impl HtmlEngine {
         }
     }
 
-    /// The first engine that supports every option that is set.
+    /// The first engine that supports every option that is set, or else the most of them.
     #[must_use]
     pub fn for_options(options: &HtmlToMarkdownOptions) -> Self {
         first_supporting(Self::ALL, |engine| engine.unsupported(options))
@@ -393,8 +393,8 @@ fn set_names(checks: &[(&'static str, bool)]) -> Vec<&'static str> {
 }
 
 fn first_supporting<E: Copy>(all: &[E], unsupported: impl Fn(E) -> Vec<&'static str>) -> E {
-    let found = all.iter().copied().find(|&e| unsupported(e).is_empty());
-    found.unwrap_or(all[0])
+    let best = all.iter().copied().min_by_key(|&e| unsupported(e).len());
+    best.unwrap_or(all[0])
 }
 
 #[cfg(test)]

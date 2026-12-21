@@ -136,6 +136,18 @@ fn check_events(source: &str, engine: MarkdownEngine) {
     assert_eq!(ids, headings.into_iter().map(|h| h.id).collect::<Vec<_>>());
 }
 
+/// The headings are what a browser shows (footnote references aside).
+fn check_headings(source: &str, engine: MarkdownEngine) {
+    let options = MarkdownOptions {
+        footnotes: false,
+        raw_html: false,
+        ..everything()
+    };
+    let document = render(source, engine, &options);
+    let shown = mkconvert::extract_headings(&document.html);
+    assert_eq!(document.headings, shown, "{engine}: {}", document.html);
+}
+
 proptest! {
     #[test]
     fn comrak_events_are_consistent(source in markdown()) {
@@ -150,5 +162,12 @@ proptest! {
     #[test]
     fn formatting_does_not_panic(source in markdown()) {
         let _ = format_markdown(&source, &everything(), FormatOptions::default());
+    }
+
+    #[test]
+    fn headings_match_the_html(source in markdown()) {
+        for engine in MarkdownEngine::ALL {
+            check_headings(&source, *engine);
+        }
     }
 }

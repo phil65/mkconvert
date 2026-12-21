@@ -160,6 +160,8 @@ struct Converter {
     stack: Vec<(Tag, Span)>,
     /// The code block being read.
     code: Option<(String, String)>,
+    /// The HTML block being read.
+    html: Option<String>,
     /// The table being read: column alignments, the next column, the span of its body.
     alignments: Vec<Option<Alignment>>,
     column: usize,
@@ -187,24 +189,9 @@ impl Converter {
                 display: true,
             },
             Cmark::Html(html) => {
-                // One event per line: join them, as in the source.
-                if let Some((
-                    Event::Html {
-                        html: before,
-                        block: true,
-                    },
-                    before_span,
-                )) = self.events.0.last_mut()
-                    && before_span.end == span.start
-                {
-                    before.push_str(&html);
-                    before_span.end = span.end;
-                    return;
-                }
-                Event::Html {
-                    html: html.into_string(),
-                    block: true,
-                }
+                // The lines of an HTML block.
+                self.html.get_or_insert_default().push_str(&html);
+                return;
             }
             Cmark::InlineHtml(html) => Event::Html {
                 html: html.into_string(),
@@ -236,7 +223,11 @@ impl Converter {
 
     fn start(&mut self, tag: CmarkTag<'_>, span: Span) {
         let tag = match tag {
-            CmarkTag::HtmlBlock | CmarkTag::MetadataBlock(_) => return,
+            CmarkTag::MetadataBlock(_) => return,
+            CmarkTag::HtmlBlock => {
+                self.html = Some(String::new());
+                return;
+            }
             CmarkTag::CodeBlock(kind) => {
                 let info = match kind {
                     CodeBlockKind::Fenced(info) => info.trim().to_owned(),
@@ -260,6 +251,7 @@ impl Converter {
                     BlockQuoteKind::Caution => "caution",
                 }
                 .to_owned(),
+                title: None,
             },
             CmarkTag::List(start) => Tag::List {
                 ordered: start.is_some(),
@@ -334,7 +326,13 @@ impl Converter {
 
     fn end(&mut self, tag: TagEnd, span: Span) {
         match tag {
-            TagEnd::HtmlBlock | TagEnd::MetadataBlock(_) => {}
+            TagEnd::MetadataBlock(_) => {}
+            TagEnd::HtmlBlock => {
+                // Empty if the lines were shown as text (`raw_html` off).
+                if let Some(html) = self.html.take().filter(|html| !html.is_empty()) {
+                    self.events.push(Event::Html { html, block: true }, span);
+                }
+            }
             TagEnd::CodeBlock => {
                 if let Some((code, info)) = self.code.take() {
                     self.events.push(Event::CodeBlock { code, info }, span);

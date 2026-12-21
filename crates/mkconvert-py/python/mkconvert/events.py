@@ -33,6 +33,8 @@ class Alert:
     """A GitHub alert block (`> [!NOTE]`, `> [!WARNING]`, ...)."""
 
     kind: str
+    title: str | None = None
+    """The title, if the document gives one (`> [!NOTE] Title`, comrak only)."""
 
 
 @dataclass(frozen=True, slots=True)

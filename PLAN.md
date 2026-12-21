@@ -277,7 +277,7 @@ attrs.id.get_or_insert(registry.slug(&text));
 - [x] Delete `src/mkconvert`, the old `pyproject.toml`, the copier files and old workflows.
 - [x] Docs as in jsonlscan (`zensical.toml`, `docs/`): new `parsers.md`, `quirks.md`, `migration-4.md`; AGENTS.md, README.
 - [x] `benchmark/bench_parsers.py` compares the engines with Python-Markdown and markdown-it-py as references.
-- [ ] Gemini review over the whole branch (parsers, public API).
+- [x] Gemini review over the whole branch (parsers, public API).
 
 ### 12. mknodes, then release
 

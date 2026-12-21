@@ -187,3 +187,129 @@ fn formatting_keeps_front_matter() {
     assert_eq!(format("---\na: 1\n---\n"), "---\na: 1\n---\n");
     assert_eq!(format("\"quoted\" <b>x</b>\n"), "\"quoted\" <b>x</b>\n");
 }
+
+/// The events without their spans.
+fn plain_events(source: &str, engine: MarkdownEngine, options: &MarkdownOptions) -> Vec<Event> {
+    let events = events(source, engine, options);
+    events.into_iter().map(|(event, _)| event).collect()
+}
+
+fn text(text: &str) -> Event {
+    Event::Text(text.to_owned())
+}
+
+#[test]
+fn dangerous_urls_are_empty_in_events_too() {
+    let options = MarkdownOptions {
+        raw_html: false,
+        ..Default::default()
+    };
+    for engine in MarkdownEngine::ALL {
+        for event in plain_events(
+            "[a](javascript:x) ![b](vbscript:x) [c](/ok)",
+            *engine,
+            &options,
+        ) {
+            if let Event::Start(Tag::Link { url, .. } | Tag::Image { url, .. }) = event {
+                assert!(url.is_empty() || url == "/ok", "{engine}: {url}");
+            }
+        }
+    }
+}
+
+#[test]
+fn html_shown_as_text_counts_as_heading_text() {
+    let options = MarkdownOptions {
+        raw_html: false,
+        heading_ids: true,
+        ..Default::default()
+    };
+    for engine in MarkdownEngine::ALL {
+        let document = render("# Hello <b>world</b>\n", *engine, &options);
+        assert_eq!(document.title(), Some("Hello <b>world</b>"), "{engine}");
+        assert_eq!(
+            document.headings,
+            mkconvert::extract_headings(&document.html),
+            "{engine}"
+        );
+    }
+}
+
+#[test]
+fn delimiters_without_meaning_stay_text() {
+    let subscript = MarkdownOptions {
+        subscript: true,
+        ..Default::default()
+    };
+    for engine in MarkdownEngine::ALL {
+        let events = plain_events("# ~~a~~\n", *engine, &subscript);
+        assert_eq!(events[1], text("~~a~~"), "{engine}");
+        let headings = render("# ~~a~~\n", *engine, &subscript).headings;
+        assert_eq!(headings[0].text, "~~a~~", "{engine}");
+    }
+    let mut spoiler = MarkdownOptions::default();
+    spoiler.comrak.spoiler = true;
+    let events = events("é |a|\n", MarkdownEngine::Comrak, &spoiler);
+    assert_eq!(events[1].0, text("é |a|"));
+    assert_eq!((events[1].1.start, events[1].1.end), (0, 5));
+}
+
+#[test]
+fn html_blocks_are_one_event_each() {
+    let html = |html: &str| Event::Html {
+        html: html.to_owned(),
+        block: true,
+    };
+    let options = MarkdownOptions::default();
+    for engine in MarkdownEngine::ALL {
+        let quoted = plain_events("> <div>\n> a\n> </div>\n", *engine, &options);
+        assert_eq!(quoted[1..2], [html("<div>\na\n</div>\n")], "{engine}");
+        assert_eq!(quoted.len(), 3, "{engine}");
+        let two = plain_events("<!-- a -->\n<!-- b -->\n", *engine, &options);
+        assert_eq!(
+            two,
+            [html("<!-- a -->\n"), html("<!-- b -->\n")],
+            "{engine}"
+        );
+    }
+}
+
+#[test]
+fn checkbox_spans_count_characters() {
+    let mut options = MarkdownOptions {
+        footnotes: true,
+        ..MarkdownOptions::gfm()
+    };
+    options.comrak.relaxed_task_lists = true;
+    for (source, marker) in [("[^é]: - [x] a\n\n[^é]\n", "[x]"), ("- [✓] a\n", "[✓]")] {
+        let events = events(source, MarkdownEngine::Comrak, &options);
+        let is_marker = |event: &Event| matches!(event, Event::TaskListMarker { checked: true });
+        let (_, span) = events.iter().find(|(event, _)| is_marker(event)).unwrap();
+        let chars = source.chars().skip(span.start).take(span.end - span.start);
+        assert_eq!(chars.collect::<String>(), marker);
+    }
+}
+
+#[test]
+fn the_engine_with_the_fewest_gaps_is_chosen() {
+    let options = HtmlToMarkdownOptions {
+        heading_style: mkconvert::HeadingStyle::Setext,
+        bullet_marker: mkconvert::ListMarker::Plus,
+        ..Default::default()
+    };
+    assert_eq!(HtmlEngine::for_options(&options), HtmlEngine::Htmd);
+}
+
+#[test]
+fn alert_titles_are_in_the_events() {
+    let options = MarkdownOptions {
+        alerts: true,
+        ..Default::default()
+    };
+    let events = plain_events("> [!NOTE] Mine\n> a\n", MarkdownEngine::Comrak, &options);
+    let alert = Tag::Alert {
+        kind: "note".to_owned(),
+        title: Some("Mine".to_owned()),
+    };
+    assert_eq!(events[0], Event::Start(alert));
+}

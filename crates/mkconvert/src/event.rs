@@ -29,6 +29,8 @@ pub enum Tag {
     Alert {
         /// `note`, `tip`, `important`, `warning` or `caution`.
         kind: String,
+        /// The title, if the document gives one (`> [!NOTE] Title`, comrak only).
+        title: Option<String>,
     },
     /// An ordered or unordered list.
     List {

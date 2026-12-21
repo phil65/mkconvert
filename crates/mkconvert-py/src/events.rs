@@ -104,7 +104,7 @@ impl<'py> Builder<'py> {
             Tag::Paragraph => self.plain(Class::Paragraph),
             Tag::Heading { level, id } => self.make(Class::Heading, (level, id)),
             Tag::BlockQuote => self.plain(Class::BlockQuote),
-            Tag::Alert { kind } => self.make(Class::Alert, (kind,)),
+            Tag::Alert { kind, title } => self.make(Class::Alert, (kind, title)),
             Tag::List { ordered, start } => self.make(Class::List, (ordered, start)),
             Tag::ListItem => self.plain(Class::ListItem),
             Tag::Emphasis => self.plain(Class::Emphasis),

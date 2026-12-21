@@ -387,7 +387,7 @@ fn list() -> String {
     };
     let html = set(&[
         "heading_style=setext",
-        "bullet_marker=*",
+        "bullet_marker=+",
         "code_block_style=indented",
         "code_fence=~~~",
         "line_break=backslash",
