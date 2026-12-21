@@ -1,0 +1,13 @@
+{
+ "mkconvert": "3.0.1",
+ "records": [
+  {
+   "source": "# Title\n\nParagraph with *em*, **strong**, `code`, [link](https://example.com \"t\"), ![alt](img.png \"it\").\nLine 1  \nLine 2\n\n> Quote\n\n- a\n- b\n    - nested\n\n---\n\n3. one\n4. two\n\n```python\nx = 1\n```\n\n<div>raw</div>\n\nInline <b>html</b> &amp; &copy; \\*escaped\\*.\n\n    indented\n\n<foo@bar.org> <https://x.org>\n",
+   "markdown": "# Title\n\nParagraph with *em*, **strong**, `code`, [link](https://example.com \"t\"), ![alt](img.png \"it\").\nLine 1\\\nLine 2\n\n> Quote\n\n- a\n- b\n  - nested\n\n-----\n\n3. one\n4. two\n\n<!-- end list -->\n\n```python\nx = 1\n```\n\n<div>raw</div>\n\nInline <b>html</b> & © \\*escaped\\*.\n\n    indented\n\n<foo@bar.org> <https://x.org>\n"
+  },
+  {
+   "source": "---\ntitle: Tést\n---\n# Über *uns* {#own .cls}\n\nVisit https://example.org now, ~~gone~~, ==hi==, a^2^, $x^2$ and [[Page]].\n\n> [!WARNING]\n> Careful[^n]\n\n| a | b | c |\n|:--|:-:|--:|\n| 1 | *2* | `3` |\n\n- [x] done\n- [ ] todo\n\nTerm\n: Definition\n\n$$\ny = 2\n$$\n\n## Same\n## Same\n\n[^n]: Note with **bold**.\n",
+   "markdown": "---\ntitle: Tést\n---\n\n# Über *uns* {\\#own .cls}\n\nVisit <https://example.org> now, ~~gone~~, ==hi==, a^2^, $x^2$ and \\[\\[Page\\]\\].\n\n> [!WARNING]\n> Careful[^n]\n\n| a | b | c |\n| :-- | :-: | --: |\n| 1 | *2* | `3` |\n\n- [x] done\n- [ ] todo\n\nTerm\n: Definition\n\n$$\ny = 2\n$$\n\n## Same\n\n## Same\n\n[^n]:\n    Note with **bold**.\n"
+  }
+ ]
+}

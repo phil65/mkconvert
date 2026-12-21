@@ -1,0 +1,7798 @@
+{
+ "mkconvert": "3.0.1",
+ "records": [
+  {
+   "engine": "comrak",
+   "case": "option-tables",
+   "source": "| a | b |\n|---|---|\n| 1 | 2 |\n",
+   "options": {
+    "tables": true
+   },
+   "dropped": [],
+   "html": "<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-strikethrough",
+   "source": "~~gone~~\n",
+   "options": {
+    "strikethrough": true
+   },
+   "dropped": [],
+   "html": "<p><del>gone</del></p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-autolinks",
+   "source": "Visit https://example.org now.\n",
+   "options": {
+    "autolinks": true
+   },
+   "dropped": [],
+   "html": "<p>Visit <a href=\"https://example.org\">https://example.org</a> now.</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-task_lists",
+   "source": "- [x] done\n- [ ] todo\n",
+   "options": {
+    "task_lists": true
+   },
+   "dropped": [],
+   "html": "<ul>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li>\n<li><input type=\"checkbox\" disabled=\"\" /> todo</li>\n</ul>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-footnotes",
+   "source": "Text[^1]\n\n[^1]: Note.\n",
+   "options": {
+    "footnotes": true
+   },
+   "dropped": [],
+   "html": "<p>Text<sup class=\"footnote-ref\"><a href=\"#fn-1\" id=\"fnref-1\" data-footnote-ref>1</a></sup></p>\n<section class=\"footnotes\" data-footnotes>\n<ol>\n<li id=\"fn-1\">\n<p>Note. <a href=\"#fnref-1\" class=\"footnote-backref\" data-footnote-backref data-footnote-backref-idx=\"1\" aria-label=\"Back to reference 1\">↩</a></p>\n</li>\n</ol>\n</section>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-heading_ids",
+   "source": "# Hello World\n",
+   "options": {
+    "heading_ids": true
+   },
+   "dropped": [],
+   "html": "<h1 id=\"hello-world\">Hello World<a href=\"#hello-world\" aria-label=\"Link to heading 'Hello World'\" data-heading-content=\"Hello World\" class=\"anchor\"></a></h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Hello World",
+     "hello-world"
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "option-alerts",
+   "source": "> [!NOTE]\n> Careful\n",
+   "options": {
+    "alerts": true
+   },
+   "dropped": [],
+   "html": "<div class=\"markdown-alert markdown-alert-note\">\n<p class=\"markdown-alert-title\">Note</p>\n<p>Careful</p>\n</div>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-math",
+   "source": "Inline $x^2$ math\n",
+   "options": {
+    "math": true
+   },
+   "dropped": [],
+   "html": "<p>Inline <span data-math-style=\"inline\">x^2</span> math</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-definition_lists",
+   "source": "Term\n: Definition\n",
+   "options": {
+    "definition_lists": true
+   },
+   "dropped": [],
+   "html": "<dl>\n<dt>Term</dt>\n<dd>Definition</dd>\n</dl>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-superscript",
+   "source": "a ^sup^ b\n",
+   "options": {
+    "superscript": true
+   },
+   "dropped": [],
+   "html": "<p>a <sup>sup</sup> b</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-subscript",
+   "source": "a ~sub~ b\n",
+   "options": {
+    "subscript": true
+   },
+   "dropped": [],
+   "html": "<p>a <sub>sub</sub> b</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-mark",
+   "source": "a ==hi== b\n",
+   "options": {
+    "mark": true
+   },
+   "dropped": [],
+   "html": "<p>a <mark>hi</mark> b</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-heading_attributes",
+   "source": "# Head {#custom .cls}\n",
+   "options": {},
+   "dropped": [
+    "heading_attributes"
+   ],
+   "html": "<h1>Head {#custom .cls}</h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Head {#custom .cls}",
+     null
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "option-wikilinks",
+   "source": "See [[Page]].\n",
+   "options": {
+    "wikilinks": true
+   },
+   "dropped": [],
+   "html": "<p>See <a href=\"Page\" data-wikilink=\"true\">Page</a>.</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-hard_breaks",
+   "source": "a\nb\n",
+   "options": {
+    "hard_breaks": true
+   },
+   "dropped": [],
+   "html": "<p>a<br />\nb</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-smart_punctuation",
+   "source": "\"quoted\"\n",
+   "options": {
+    "smart_punctuation": true
+   },
+   "dropped": [],
+   "html": "<p>“quoted”</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-raw_html",
+   "source": "<div>hi</div>\n\nx <b>y</b>\n",
+   "options": {
+    "raw_html": false
+   },
+   "dropped": [],
+   "html": "&lt;div&gt;hi&lt;/div&gt;\n<p>x &lt;b&gt;y&lt;/b&gt;</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "option-front_matter",
+   "source": "---\ntitle: x\n---\n\n# Hi\n",
+   "options": {
+    "front_matter": false
+   },
+   "dropped": [],
+   "html": "<hr />\n<h2>title: x</h2>\n<h1>Hi</h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     2,
+     "title: x",
+     null
+    ],
+    [
+     1,
+     "Hi",
+     null
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "commonmark",
+   "source": "# Title\n\nParagraph with *em*, **strong**, `code`, [link](https://example.com \"t\"), ![alt](img.png \"it\").\nLine 1  \nLine 2\n\n> Quote\n\n- a\n- b\n    - nested\n\n---\n\n3. one\n4. two\n\n```python\nx = 1\n```\n\n<div>raw</div>\n\nInline <b>html</b> &amp; &copy; \\*escaped\\*.\n\n    indented\n\n<foo@bar.org> <https://x.org>\n",
+   "options": {},
+   "dropped": [],
+   "html": "<h1>Title</h1>\n<p>Paragraph with <em>em</em>, <strong>strong</strong>, <code>code</code>, <a href=\"https://example.com\" title=\"t\">link</a>, <img src=\"img.png\" alt=\"alt\" title=\"it\" />.\nLine 1<br />\nLine 2</p>\n<blockquote>\n<p>Quote</p>\n</blockquote>\n<ul>\n<li>a</li>\n<li>b\n<ul>\n<li>nested</li>\n</ul>\n</li>\n</ul>\n<hr />\n<ol start=\"3\">\n<li>one</li>\n<li>two</li>\n</ol>\n<pre><code class=\"language-python\">x = 1\n</code></pre>\n<div>raw</div>\n<p>Inline <b>html</b> &amp; © *escaped*.</p>\n<pre><code>indented\n</code></pre>\n<p><a href=\"mailto:foo@bar.org\">foo@bar.org</a> <a href=\"https://x.org\">https://x.org</a></p>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Title",
+     null
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "commonmark-no-html",
+   "source": "# Title\n\nParagraph with *em*, **strong**, `code`, [link](https://example.com \"t\"), ![alt](img.png \"it\").\nLine 1  \nLine 2\n\n> Quote\n\n- a\n- b\n    - nested\n\n---\n\n3. one\n4. two\n\n```python\nx = 1\n```\n\n<div>raw</div>\n\nInline <b>html</b> &amp; &copy; \\*escaped\\*.\n\n    indented\n\n<foo@bar.org> <https://x.org>\n",
+   "options": {
+    "raw_html": false
+   },
+   "dropped": [],
+   "html": "<h1>Title</h1>\n<p>Paragraph with <em>em</em>, <strong>strong</strong>, <code>code</code>, <a href=\"https://example.com\" title=\"t\">link</a>, <img src=\"img.png\" alt=\"alt\" title=\"it\" />.\nLine 1<br />\nLine 2</p>\n<blockquote>\n<p>Quote</p>\n</blockquote>\n<ul>\n<li>a</li>\n<li>b\n<ul>\n<li>nested</li>\n</ul>\n</li>\n</ul>\n<hr />\n<ol start=\"3\">\n<li>one</li>\n<li>two</li>\n</ol>\n<pre><code class=\"language-python\">x = 1\n</code></pre>\n&lt;div&gt;raw&lt;/div&gt;\n<p>Inline &lt;b&gt;html&lt;/b&gt; &amp; © *escaped*.</p>\n<pre><code>indented\n</code></pre>\n<p><a href=\"mailto:foo@bar.org\">foo@bar.org</a> <a href=\"https://x.org\">https://x.org</a></p>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Title",
+     null
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "rich-gfm",
+   "source": "---\ntitle: Tést\n---\n# Über *uns* {#own .cls}\n\nVisit https://example.org now, ~~gone~~, ==hi==, a^2^, $x^2$ and [[Page]].\n\n> [!WARNING]\n> Careful[^n]\n\n| a | b | c |\n|:--|:-:|--:|\n| 1 | *2* | `3` |\n\n- [x] done\n- [ ] todo\n\nTerm\n: Definition\n\n$$\ny = 2\n$$\n\n## Same\n## Same\n\n[^n]: Note with **bold**.\n",
+   "options": {
+    "tables": true,
+    "strikethrough": true,
+    "autolinks": true,
+    "task_lists": true
+   },
+   "dropped": [],
+   "html": "<h1>Über <em>uns</em> {#own .cls}</h1>\n<p>Visit <a href=\"https://example.org\">https://example.org</a> now, <del>gone</del>, ==hi==, a^2^, $x^2$ and [[Page]].</p>\n<blockquote>\n<p>[!WARNING]\nCareful[^n]</p>\n</blockquote>\n<table>\n<thead>\n<tr>\n<th align=\"left\">a</th>\n<th align=\"center\">b</th>\n<th align=\"right\">c</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td align=\"left\">1</td>\n<td align=\"center\"><em>2</em></td>\n<td align=\"right\"><code>3</code></td>\n</tr>\n</tbody>\n</table>\n<ul>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li>\n<li><input type=\"checkbox\" disabled=\"\" /> todo</li>\n</ul>\n<p>Term\n: Definition</p>\n<p>$$\ny = 2\n$$</p>\n<h2>Same</h2>\n<h2>Same</h2>\n<p>[^n]: Note with <strong>bold</strong>.</p>\n",
+   "front_matter": "title: Tést\n",
+   "headings": [
+    [
+     1,
+     "Über uns {#own .cls}",
+     null
+    ],
+    [
+     2,
+     "Same",
+     null
+    ],
+    [
+     2,
+     "Same",
+     null
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "rich-everything",
+   "source": "---\ntitle: Tést\n---\n# Über *uns* {#own .cls}\n\nVisit https://example.org now, ~~gone~~, ==hi==, a^2^, $x^2$ and [[Page]].\n\n> [!WARNING]\n> Careful[^n]\n\n| a | b | c |\n|:--|:-:|--:|\n| 1 | *2* | `3` |\n\n- [x] done\n- [ ] todo\n\nTerm\n: Definition\n\n$$\ny = 2\n$$\n\n## Same\n## Same\n\n[^n]: Note with **bold**.\n",
+   "options": {
+    "tables": true,
+    "strikethrough": true,
+    "autolinks": true,
+    "task_lists": true,
+    "footnotes": true,
+    "heading_ids": true,
+    "alerts": true,
+    "math": true,
+    "definition_lists": true,
+    "superscript": true,
+    "mark": true,
+    "wikilinks": true,
+    "raw_html": true,
+    "front_matter": true
+   },
+   "dropped": [
+    "heading_attributes"
+   ],
+   "html": "<h1 id=\"über-uns-own-cls\">Über <em>uns</em> {#own .cls}<a href=\"#über-uns-own-cls\" aria-label=\"Link to heading 'Über uns {#own .cls}'\" data-heading-content=\"Über uns {#own .cls}\" class=\"anchor\"></a></h1>\n<p>Visit <a href=\"https://example.org\">https://example.org</a> now, <del>gone</del>, <mark>hi</mark>, a<sup>2</sup>, <span data-math-style=\"inline\">x^2</span> and <a href=\"Page\" data-wikilink=\"true\">Page</a>.</p>\n<div class=\"markdown-alert markdown-alert-warning\">\n<p class=\"markdown-alert-title\">Warning</p>\n<p>Careful<sup class=\"footnote-ref\"><a href=\"#fn-n\" id=\"fnref-n\" data-footnote-ref>1</a></sup></p>\n</div>\n<table>\n<thead>\n<tr>\n<th align=\"left\">a</th>\n<th align=\"center\">b</th>\n<th align=\"right\">c</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td align=\"left\">1</td>\n<td align=\"center\"><em>2</em></td>\n<td align=\"right\"><code>3</code></td>\n</tr>\n</tbody>\n</table>\n<ul>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li>\n<li><input type=\"checkbox\" disabled=\"\" /> todo</li>\n</ul>\n<dl>\n<dt>Term</dt>\n<dd>Definition</dd>\n</dl>\n<p><span data-math-style=\"display\">\ny = 2\n</span></p>\n<h2 id=\"same\">Same<a href=\"#same\" aria-label=\"Link to heading 'Same'\" data-heading-content=\"Same\" class=\"anchor\"></a></h2>\n<h2 id=\"same-1\">Same<a href=\"#same-1\" aria-label=\"Link to heading 'Same'\" data-heading-content=\"Same\" class=\"anchor\"></a></h2>\n<section class=\"footnotes\" data-footnotes>\n<ol>\n<li id=\"fn-n\">\n<p>Note with <strong>bold</strong>. <a href=\"#fnref-n\" class=\"footnote-backref\" data-footnote-backref data-footnote-backref-idx=\"1\" aria-label=\"Back to reference 1\">↩</a></p>\n</li>\n</ol>\n</section>\n",
+   "front_matter": "title: Tést\n",
+   "headings": [
+    [
+     1,
+     "Über uns {#own .cls}",
+     "über-uns-own-cls"
+    ],
+    [
+     2,
+     "Same",
+     "same"
+    ],
+    [
+     2,
+     "Same",
+     "same-1"
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "slugs",
+   "source": "# Hello World!\n\n## Ünïcode Straße\n\n## Hello World!\n\n### a_b-c  d `code` [link](https://x.org)\n\n# 1. Intro\n\n# C++ & C#\n\nSetext *em*\n===========\n",
+   "options": {
+    "heading_ids": true
+   },
+   "dropped": [],
+   "html": "<h1 id=\"hello-world\">Hello World!<a href=\"#hello-world\" aria-label=\"Link to heading 'Hello World!'\" data-heading-content=\"Hello World!\" class=\"anchor\"></a></h1>\n<h2 id=\"ünïcode-straße\">Ünïcode Straße<a href=\"#ünïcode-straße\" aria-label=\"Link to heading 'Ünïcode Straße'\" data-heading-content=\"Ünïcode Straße\" class=\"anchor\"></a></h2>\n<h2 id=\"hello-world-1\">Hello World!<a href=\"#hello-world-1\" aria-label=\"Link to heading 'Hello World!'\" data-heading-content=\"Hello World!\" class=\"anchor\"></a></h2>\n<h3 id=\"a_b-c-d-code-link\">a_b-c  d <code>code</code> <a href=\"https://x.org\">link</a><a href=\"#a_b-c-d-code-link\" aria-label=\"Link to heading 'a_b-c  d code link'\" data-heading-content=\"a_b-c  d code link\" class=\"anchor\"></a></h3>\n<h1 id=\"1-intro\">1. Intro<a href=\"#1-intro\" aria-label=\"Link to heading '1. Intro'\" data-heading-content=\"1. Intro\" class=\"anchor\"></a></h1>\n<h1 id=\"c--c\">C++ &amp; C#<a href=\"#c--c\" aria-label=\"Link to heading 'C++ &amp; C#'\" data-heading-content=\"C++ &amp; C#\" class=\"anchor\"></a></h1>\n<h1 id=\"setext-em\">Setext <em>em</em><a href=\"#setext-em\" aria-label=\"Link to heading 'Setext em'\" data-heading-content=\"Setext em\" class=\"anchor\"></a></h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Hello World!",
+     "hello-world"
+    ],
+    [
+     2,
+     "Ünïcode Straße",
+     "ünïcode-straße"
+    ],
+    [
+     2,
+     "Hello World!",
+     "hello-world-1"
+    ],
+    [
+     3,
+     "a_b-c d code link",
+     "a_b-c-d-code-link"
+    ],
+    [
+     1,
+     "1. Intro",
+     "1-intro"
+    ],
+    [
+     1,
+     "C++ & C#",
+     "c--c"
+    ],
+    [
+     1,
+     "Setext em",
+     "setext-em"
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "slugs-prefix",
+   "source": "# Hello World!\n\n## Ünïcode Straße\n\n## Hello World!\n\n### a_b-c  d `code` [link](https://x.org)\n\n# 1. Intro\n\n# C++ & C#\n\nSetext *em*\n===========\n",
+   "options": {
+    "heading_ids": true,
+    "heading_id_prefix": "h-"
+   },
+   "dropped": [],
+   "html": "<h1 id=\"h-hello-world\">Hello World!<a href=\"#hello-world\" aria-label=\"Link to heading 'Hello World!'\" data-heading-content=\"Hello World!\" class=\"anchor\"></a></h1>\n<h2 id=\"h-ünïcode-straße\">Ünïcode Straße<a href=\"#ünïcode-straße\" aria-label=\"Link to heading 'Ünïcode Straße'\" data-heading-content=\"Ünïcode Straße\" class=\"anchor\"></a></h2>\n<h2 id=\"h-hello-world-1\">Hello World!<a href=\"#hello-world-1\" aria-label=\"Link to heading 'Hello World!'\" data-heading-content=\"Hello World!\" class=\"anchor\"></a></h2>\n<h3 id=\"h-a_b-c-d-code-link\">a_b-c  d <code>code</code> <a href=\"https://x.org\">link</a><a href=\"#a_b-c--d-code-link\" aria-label=\"Link to heading 'a_b-c  d code link'\" data-heading-content=\"a_b-c  d code link\" class=\"anchor\"></a></h3>\n<h1 id=\"h-1-intro\">1. Intro<a href=\"#1-intro\" aria-label=\"Link to heading '1. Intro'\" data-heading-content=\"1. Intro\" class=\"anchor\"></a></h1>\n<h1 id=\"h-c--c\">C++ &amp; C#<a href=\"#c--c\" aria-label=\"Link to heading 'C++ &amp; C#'\" data-heading-content=\"C++ &amp; C#\" class=\"anchor\"></a></h1>\n<h1 id=\"h-setext-em\">Setext <em>em</em><a href=\"#setext-em\" aria-label=\"Link to heading 'Setext em'\" data-heading-content=\"Setext em\" class=\"anchor\"></a></h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Hello World!",
+     "h-hello-world"
+    ],
+    [
+     2,
+     "Ünïcode Straße",
+     "h-ünïcode-straße"
+    ],
+    [
+     2,
+     "Hello World!",
+     "h-hello-world-1"
+    ],
+    [
+     3,
+     "a_b-c d code link",
+     "h-a_b-c-d-code-link"
+    ],
+    [
+     1,
+     "1. Intro",
+     "h-1-intro"
+    ],
+    [
+     1,
+     "C++ & C#",
+     "h-c--c"
+    ],
+    [
+     1,
+     "Setext em",
+     "h-setext-em"
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "spans",
+   "source": "---\ntitle: x\n---\n# Tité *em*\n\nPara with `code`.\n\n| a |\n|---|\n| 1 |\n\n```py\nx = 1\n```\n\n- [x] done\n",
+   "options": {
+    "tables": true,
+    "task_lists": true
+   },
+   "dropped": [],
+   "html": "<h1>Tité <em>em</em></h1>\n<p>Para with <code>code</code>.</p>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n</tr>\n</tbody>\n</table>\n<pre><code class=\"language-py\">x = 1\n</code></pre>\n<ul>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li>\n</ul>\n",
+   "front_matter": "title: x\n",
+   "headings": [
+    [
+     1,
+     "Tité em",
+     null
+    ]
+   ]
+  },
+  {
+   "engine": "comrak",
+   "case": "loose-list",
+   "source": "- [x] done\n\n- todo\n",
+   "options": {
+    "task_lists": true
+   },
+   "dropped": [],
+   "html": "<ul>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> \n<p>done</p>\n</li>\n<li>\n<p>todo</p>\n</li>\n</ul>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "indented",
+   "source": "    x = 1\n\n\n\n    y\n\nafter\n",
+   "options": {},
+   "dropped": [],
+   "html": "<pre><code>x = 1\n\n\n\ny\n</code></pre>\n<p>after</p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "comrak",
+   "case": "entities",
+   "source": "&amp; &copy; &#35; &#x41; &bogus; &copy x `a<b &amp;`\n",
+   "options": {},
+   "dropped": [],
+   "html": "<p>&amp; © # A &amp;bogus; &amp;copy x <code>a&lt;b &amp;amp;</code></p>\n",
+   "front_matter": null,
+   "headings": []
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-tables",
+   "source": "| a | b |\n|---|---|\n| 1 | 2 |\n",
+   "options": {
+    "tables": true
+   },
+   "dropped": [],
+   "html": "<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody>\n<tr><td>1</td><td>2</td></tr>\n</tbody></table>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Table",
+      {
+       "alignments": [
+        null,
+        null
+       ]
+      }
+     ],
+     [
+      0,
+      30
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableHead",
+      {}
+     ],
+     [
+      0,
+      10
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      0,
+      10
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": null
+      }
+     ],
+     [
+      1,
+      4
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a"
+     },
+     [
+      2,
+      3
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": null
+      }
+     ],
+     [
+      1,
+      4
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": null
+      }
+     ],
+     [
+      5,
+      8
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "b"
+     },
+     [
+      6,
+      7
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": null
+      }
+     ],
+     [
+      5,
+      8
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      0,
+      10
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableHead",
+      {}
+     ],
+     [
+      0,
+      10
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableBody",
+      {}
+     ],
+     [
+      20,
+      30
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      20,
+      30
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": null
+      }
+     ],
+     [
+      21,
+      24
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "1"
+     },
+     [
+      22,
+      23
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": null
+      }
+     ],
+     [
+      21,
+      24
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": null
+      }
+     ],
+     [
+      25,
+      28
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "2"
+     },
+     [
+      26,
+      27
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": null
+      }
+     ],
+     [
+      25,
+      28
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      20,
+      30
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableBody",
+      {}
+     ],
+     [
+      20,
+      30
+     ]
+    ],
+    [
+     "End",
+     [
+      "Table",
+      {
+       "alignments": [
+        null,
+        null
+       ]
+      }
+     ],
+     [
+      0,
+      30
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-strikethrough",
+   "source": "~~gone~~\n",
+   "options": {
+    "strikethrough": true
+   },
+   "dropped": [],
+   "html": "<p><del>gone</del></p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      9
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Strikethrough",
+      {}
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "gone"
+     },
+     [
+      2,
+      6
+     ]
+    ],
+    [
+     "End",
+     [
+      "Strikethrough",
+      {}
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      9
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-autolinks",
+   "source": "Visit https://example.org now.\n",
+   "options": {},
+   "dropped": [
+    "autolinks"
+   ],
+   "html": "<p>Visit https://example.org now.</p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      31
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Visit https://example.org now."
+     },
+     [
+      0,
+      30
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      31
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-task_lists",
+   "source": "- [x] done\n- [ ] todo\n",
+   "options": {
+    "task_lists": true
+   },
+   "dropped": [],
+   "html": "<ul>\n<li><input disabled=\"\" type=\"checkbox\" checked=\"\"/>\ndone</li>\n<li><input disabled=\"\" type=\"checkbox\"/>\ntodo</li>\n</ul>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      0,
+      22
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      0,
+      11
+     ]
+    ],
+    [
+     "TaskListMarker",
+     {
+      "checked": true
+     },
+     [
+      2,
+      5
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "done"
+     },
+     [
+      6,
+      10
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      0,
+      11
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      11,
+      22
+     ]
+    ],
+    [
+     "TaskListMarker",
+     {
+      "checked": false
+     },
+     [
+      13,
+      16
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "todo"
+     },
+     [
+      17,
+      21
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      11,
+      22
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      0,
+      22
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-footnotes",
+   "source": "Text[^1]\n\n[^1]: Note.\n",
+   "options": {
+    "footnotes": true
+   },
+   "dropped": [],
+   "html": "<p>Text<sup class=\"footnote-reference\"><a href=\"#1\">1</a></sup></p>\n<div class=\"footnote-definition\" id=\"1\"><sup class=\"footnote-definition-label\">1</sup>\n<p>Note.</p>\n</div>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      9
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Text"
+     },
+     [
+      0,
+      4
+     ]
+    ],
+    [
+     "FootnoteReference",
+     {
+      "label": "1"
+     },
+     [
+      4,
+      8
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      9
+     ]
+    ],
+    [
+     "Start",
+     [
+      "FootnoteDefinition",
+      {
+       "label": "1"
+      }
+     ],
+     [
+      10,
+      22
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      16,
+      22
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Note."
+     },
+     [
+      16,
+      21
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      16,
+      22
+     ]
+    ],
+    [
+     "End",
+     [
+      "FootnoteDefinition",
+      {
+       "label": "1"
+      }
+     ],
+     [
+      10,
+      22
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-heading_ids",
+   "source": "# Hello World\n",
+   "options": {
+    "heading_ids": true
+   },
+   "dropped": [],
+   "html": "<h1 id=\"hello-world\">Hello World</h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Hello World",
+     "hello-world"
+    ]
+   ],
+   "events": [
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "hello-world"
+      }
+     ],
+     [
+      0,
+      14
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Hello World"
+     },
+     [
+      2,
+      13
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "hello-world"
+      }
+     ],
+     [
+      0,
+      14
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-alerts",
+   "source": "> [!NOTE]\n> Careful\n",
+   "options": {
+    "alerts": true
+   },
+   "dropped": [],
+   "html": "<blockquote class=\"markdown-alert-note\">\n<p>Careful</p>\n</blockquote>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Alert",
+      {
+       "kind": "note"
+      }
+     ],
+     [
+      0,
+      20
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      12,
+      20
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Careful"
+     },
+     [
+      12,
+      19
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      12,
+      20
+     ]
+    ],
+    [
+     "End",
+     [
+      "Alert",
+      {
+       "kind": "note"
+      }
+     ],
+     [
+      0,
+      20
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-math",
+   "source": "Inline $x^2$ math\n",
+   "options": {
+    "math": true
+   },
+   "dropped": [],
+   "html": "<p>Inline <span class=\"math math-inline\">x^2</span> math</p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      18
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Inline "
+     },
+     [
+      0,
+      7
+     ]
+    ],
+    [
+     "Math",
+     {
+      "text": "x^2",
+      "display": false
+     },
+     [
+      7,
+      12
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " math"
+     },
+     [
+      12,
+      17
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      18
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-definition_lists",
+   "source": "Term\n: Definition\n",
+   "options": {
+    "definition_lists": true
+   },
+   "dropped": [],
+   "html": "<dl>\n<dt>Term</dt>\n<dd>Definition</dd>\n</dl>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "DefinitionList",
+      {}
+     ],
+     [
+      0,
+      18
+     ]
+    ],
+    [
+     "Start",
+     [
+      "DefinitionTerm",
+      {}
+     ],
+     [
+      0,
+      5
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Term"
+     },
+     [
+      0,
+      4
+     ]
+    ],
+    [
+     "End",
+     [
+      "DefinitionTerm",
+      {}
+     ],
+     [
+      0,
+      5
+     ]
+    ],
+    [
+     "Start",
+     [
+      "DefinitionDescription",
+      {}
+     ],
+     [
+      5,
+      18
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Definition"
+     },
+     [
+      7,
+      17
+     ]
+    ],
+    [
+     "End",
+     [
+      "DefinitionDescription",
+      {}
+     ],
+     [
+      5,
+      18
+     ]
+    ],
+    [
+     "End",
+     [
+      "DefinitionList",
+      {}
+     ],
+     [
+      0,
+      18
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-superscript",
+   "source": "a ^sup^ b\n",
+   "options": {
+    "superscript": true
+   },
+   "dropped": [],
+   "html": "<p>a <sup>sup</sup> b</p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      10
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a "
+     },
+     [
+      0,
+      2
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Superscript",
+      {}
+     ],
+     [
+      2,
+      7
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "sup"
+     },
+     [
+      3,
+      6
+     ]
+    ],
+    [
+     "End",
+     [
+      "Superscript",
+      {}
+     ],
+     [
+      2,
+      7
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " b"
+     },
+     [
+      7,
+      9
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-subscript",
+   "source": "a ~sub~ b\n",
+   "options": {
+    "subscript": true
+   },
+   "dropped": [],
+   "html": "<p>a <sub>sub</sub> b</p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      10
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a "
+     },
+     [
+      0,
+      2
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Subscript",
+      {}
+     ],
+     [
+      2,
+      7
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "sub"
+     },
+     [
+      3,
+      6
+     ]
+    ],
+    [
+     "End",
+     [
+      "Subscript",
+      {}
+     ],
+     [
+      2,
+      7
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " b"
+     },
+     [
+      7,
+      9
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-mark",
+   "source": "a ==hi== b\n",
+   "options": {},
+   "dropped": [
+    "mark"
+   ],
+   "html": "<p>a ==hi== b</p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      11
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a ==hi== b"
+     },
+     [
+      0,
+      10
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      11
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-heading_attributes",
+   "source": "# Head {#custom .cls}\n",
+   "options": {
+    "heading_attributes": true
+   },
+   "dropped": [],
+   "html": "<h1 id=\"custom\" class=\"cls\">Head</h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Head",
+     "custom"
+    ]
+   ],
+   "events": [
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "custom"
+      }
+     ],
+     [
+      0,
+      22
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Head"
+     },
+     [
+      2,
+      6
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "custom"
+      }
+     ],
+     [
+      0,
+      22
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-wikilinks",
+   "source": "See [[Page]].\n",
+   "options": {
+    "wikilinks": true
+   },
+   "dropped": [],
+   "html": "<p>See <a href=\"Page\">Page</a>.</p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      14
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "See "
+     },
+     [
+      0,
+      4
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "Page",
+       "title": ""
+      }
+     ],
+     [
+      4,
+      12
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Page"
+     },
+     [
+      6,
+      10
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "Page",
+       "title": ""
+      }
+     ],
+     [
+      4,
+      12
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "."
+     },
+     [
+      12,
+      13
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      14
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-hard_breaks",
+   "source": "a\nb\n",
+   "options": {},
+   "dropped": [
+    "hard_breaks"
+   ],
+   "html": "<p>a\nb</p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      4
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a"
+     },
+     [
+      0,
+      1
+     ]
+    ],
+    [
+     "SoftBreak",
+     {},
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "b"
+     },
+     [
+      2,
+      3
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      4
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-smart_punctuation",
+   "source": "\"quoted\"\n",
+   "options": {
+    "smart_punctuation": true
+   },
+   "dropped": [],
+   "html": "<p>“quoted”</p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      9
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "“"
+     },
+     [
+      0,
+      1
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "quoted"
+     },
+     [
+      1,
+      7
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "”"
+     },
+     [
+      7,
+      8
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      9
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-raw_html",
+   "source": "<div>hi</div>\n\nx <b>y</b>\n",
+   "options": {},
+   "dropped": [
+    "raw_html"
+   ],
+   "html": "<div>hi</div>\n<p>x <b>y</b></p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Html",
+     {
+      "html": "<div>hi</div>\n",
+      "block": true
+     },
+     [
+      0,
+      14
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      15,
+      26
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "x "
+     },
+     [
+      15,
+      17
+     ]
+    ],
+    [
+     "Html",
+     {
+      "html": "<b>",
+      "block": false
+     },
+     [
+      17,
+      20
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "y"
+     },
+     [
+      20,
+      21
+     ]
+    ],
+    [
+     "Html",
+     {
+      "html": "</b>",
+      "block": false
+     },
+     [
+      21,
+      25
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      15,
+      26
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "option-front_matter",
+   "source": "---\ntitle: x\n---\n\n# Hi\n",
+   "options": {
+    "front_matter": false
+   },
+   "dropped": [],
+   "html": "<hr />\n<h2>title: x</h2>\n<h1>Hi</h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     2,
+     "title: x",
+     null
+    ],
+    [
+     1,
+     "Hi",
+     null
+    ]
+   ],
+   "events": [
+    [
+     "ThematicBreak",
+     {},
+     [
+      0,
+      4
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": null
+      }
+     ],
+     [
+      4,
+      17
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "title: x"
+     },
+     [
+      4,
+      12
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": null
+      }
+     ],
+     [
+      4,
+      17
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      18,
+      23
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Hi"
+     },
+     [
+      20,
+      22
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      18,
+      23
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "commonmark",
+   "source": "# Title\n\nParagraph with *em*, **strong**, `code`, [link](https://example.com \"t\"), ![alt](img.png \"it\").\nLine 1  \nLine 2\n\n> Quote\n\n- a\n- b\n    - nested\n\n---\n\n3. one\n4. two\n\n```python\nx = 1\n```\n\n<div>raw</div>\n\nInline <b>html</b> &amp; &copy; \\*escaped\\*.\n\n    indented\n\n<foo@bar.org> <https://x.org>\n",
+   "options": {},
+   "dropped": [],
+   "html": "<h1>Title</h1>\n<p>Paragraph with <em>em</em>, <strong>strong</strong>, <code>code</code>, <a href=\"https://example.com\" title=\"t\">link</a>, <img src=\"img.png\" alt=\"alt\" title=\"it\" />.\nLine 1<br />\nLine 2</p>\n<blockquote>\n<p>Quote</p>\n</blockquote>\n<ul>\n<li>a</li>\n<li>b\n<ul>\n<li>nested</li>\n</ul>\n</li>\n</ul>\n<hr />\n<ol start=\"3\">\n<li>one</li>\n<li>two</li>\n</ol>\n<pre><code class=\"language-python\">x = 1\n</code></pre>\n<div>raw</div>\n<p>Inline <b>html</b> &amp; © *escaped*.</p>\n<pre><code>indented\n</code></pre>\n<p><a href=\"mailto:foo@bar.org\">foo@bar.org</a> <a href=\"https://x.org\">https://x.org</a></p>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Title",
+     null
+    ]
+   ],
+   "events": [
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Title"
+     },
+     [
+      2,
+      7
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      9,
+      121
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Paragraph with "
+     },
+     [
+      9,
+      24
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      24,
+      28
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "em"
+     },
+     [
+      25,
+      27
+     ]
+    ],
+    [
+     "End",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      24,
+      28
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", "
+     },
+     [
+      28,
+      30
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Strong",
+      {}
+     ],
+     [
+      30,
+      40
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "strong"
+     },
+     [
+      32,
+      38
+     ]
+    ],
+    [
+     "End",
+     [
+      "Strong",
+      {}
+     ],
+     [
+      30,
+      40
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", "
+     },
+     [
+      40,
+      42
+     ]
+    ],
+    [
+     "Code",
+     {
+      "text": "code"
+     },
+     [
+      42,
+      48
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", "
+     },
+     [
+      48,
+      50
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "https://example.com",
+       "title": "t"
+      }
+     ],
+     [
+      50,
+      81
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "link"
+     },
+     [
+      51,
+      55
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "https://example.com",
+       "title": "t"
+      }
+     ],
+     [
+      50,
+      81
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", "
+     },
+     [
+      81,
+      83
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Image",
+      {
+       "url": "img.png",
+       "title": "it"
+      }
+     ],
+     [
+      83,
+      103
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "alt"
+     },
+     [
+      85,
+      88
+     ]
+    ],
+    [
+     "End",
+     [
+      "Image",
+      {
+       "url": "img.png",
+       "title": "it"
+      }
+     ],
+     [
+      83,
+      103
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "."
+     },
+     [
+      103,
+      104
+     ]
+    ],
+    [
+     "SoftBreak",
+     {},
+     [
+      104,
+      105
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Line 1"
+     },
+     [
+      105,
+      111
+     ]
+    ],
+    [
+     "HardBreak",
+     {},
+     [
+      111,
+      114
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Line 2"
+     },
+     [
+      114,
+      120
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      9,
+      121
+     ]
+    ],
+    [
+     "Start",
+     [
+      "BlockQuote",
+      {}
+     ],
+     [
+      122,
+      130
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      124,
+      130
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Quote"
+     },
+     [
+      124,
+      129
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      124,
+      130
+     ]
+    ],
+    [
+     "End",
+     [
+      "BlockQuote",
+      {}
+     ],
+     [
+      122,
+      130
+     ]
+    ],
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      131,
+      153
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      131,
+      135
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a"
+     },
+     [
+      133,
+      134
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      131,
+      135
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      135,
+      153
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "b"
+     },
+     [
+      137,
+      138
+     ]
+    ],
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      141,
+      153
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      141,
+      153
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "nested"
+     },
+     [
+      145,
+      151
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      141,
+      153
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      141,
+      153
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      135,
+      153
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      131,
+      153
+     ]
+    ],
+    [
+     "ThematicBreak",
+     {},
+     [
+      153,
+      157
+     ]
+    ],
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": true,
+       "start": 3
+      }
+     ],
+     [
+      158,
+      173
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      158,
+      165
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "one"
+     },
+     [
+      161,
+      164
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      158,
+      165
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      165,
+      173
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "two"
+     },
+     [
+      168,
+      171
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      165,
+      173
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": true,
+       "start": 3
+      }
+     ],
+     [
+      158,
+      173
+     ]
+    ],
+    [
+     "CodeBlock",
+     {
+      "code": "x = 1\n",
+      "info": "python"
+     },
+     [
+      173,
+      192
+     ]
+    ],
+    [
+     "Html",
+     {
+      "html": "<div>raw</div>\n",
+      "block": true
+     },
+     [
+      194,
+      209
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      210,
+      255
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Inline "
+     },
+     [
+      210,
+      217
+     ]
+    ],
+    [
+     "Html",
+     {
+      "html": "<b>",
+      "block": false
+     },
+     [
+      217,
+      220
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "html"
+     },
+     [
+      220,
+      224
+     ]
+    ],
+    [
+     "Html",
+     {
+      "html": "</b>",
+      "block": false
+     },
+     [
+      224,
+      228
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      228,
+      229
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "&"
+     },
+     [
+      229,
+      234
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      234,
+      235
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "©"
+     },
+     [
+      235,
+      241
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      241,
+      242
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "*escaped"
+     },
+     [
+      243,
+      251
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "*."
+     },
+     [
+      252,
+      254
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      210,
+      255
+     ]
+    ],
+    [
+     "CodeBlock",
+     {
+      "code": "indented\n",
+      "info": ""
+     },
+     [
+      260,
+      269
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      270,
+      300
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "mailto:foo@bar.org",
+       "title": ""
+      }
+     ],
+     [
+      270,
+      283
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "foo@bar.org"
+     },
+     [
+      271,
+      282
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "mailto:foo@bar.org",
+       "title": ""
+      }
+     ],
+     [
+      270,
+      283
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      283,
+      284
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "https://x.org",
+       "title": ""
+      }
+     ],
+     [
+      284,
+      299
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "https://x.org"
+     },
+     [
+      285,
+      298
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "https://x.org",
+       "title": ""
+      }
+     ],
+     [
+      284,
+      299
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      270,
+      300
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "commonmark-no-html",
+   "source": "# Title\n\nParagraph with *em*, **strong**, `code`, [link](https://example.com \"t\"), ![alt](img.png \"it\").\nLine 1  \nLine 2\n\n> Quote\n\n- a\n- b\n    - nested\n\n---\n\n3. one\n4. two\n\n```python\nx = 1\n```\n\n<div>raw</div>\n\nInline <b>html</b> &amp; &copy; \\*escaped\\*.\n\n    indented\n\n<foo@bar.org> <https://x.org>\n",
+   "options": {},
+   "dropped": [
+    "raw_html"
+   ],
+   "html": "<h1>Title</h1>\n<p>Paragraph with <em>em</em>, <strong>strong</strong>, <code>code</code>, <a href=\"https://example.com\" title=\"t\">link</a>, <img src=\"img.png\" alt=\"alt\" title=\"it\" />.\nLine 1<br />\nLine 2</p>\n<blockquote>\n<p>Quote</p>\n</blockquote>\n<ul>\n<li>a</li>\n<li>b\n<ul>\n<li>nested</li>\n</ul>\n</li>\n</ul>\n<hr />\n<ol start=\"3\">\n<li>one</li>\n<li>two</li>\n</ol>\n<pre><code class=\"language-python\">x = 1\n</code></pre>\n<div>raw</div>\n<p>Inline <b>html</b> &amp; © *escaped*.</p>\n<pre><code>indented\n</code></pre>\n<p><a href=\"mailto:foo@bar.org\">foo@bar.org</a> <a href=\"https://x.org\">https://x.org</a></p>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Title",
+     null
+    ]
+   ],
+   "events": [
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Title"
+     },
+     [
+      2,
+      7
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      9,
+      121
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Paragraph with "
+     },
+     [
+      9,
+      24
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      24,
+      28
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "em"
+     },
+     [
+      25,
+      27
+     ]
+    ],
+    [
+     "End",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      24,
+      28
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", "
+     },
+     [
+      28,
+      30
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Strong",
+      {}
+     ],
+     [
+      30,
+      40
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "strong"
+     },
+     [
+      32,
+      38
+     ]
+    ],
+    [
+     "End",
+     [
+      "Strong",
+      {}
+     ],
+     [
+      30,
+      40
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", "
+     },
+     [
+      40,
+      42
+     ]
+    ],
+    [
+     "Code",
+     {
+      "text": "code"
+     },
+     [
+      42,
+      48
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", "
+     },
+     [
+      48,
+      50
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "https://example.com",
+       "title": "t"
+      }
+     ],
+     [
+      50,
+      81
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "link"
+     },
+     [
+      51,
+      55
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "https://example.com",
+       "title": "t"
+      }
+     ],
+     [
+      50,
+      81
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", "
+     },
+     [
+      81,
+      83
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Image",
+      {
+       "url": "img.png",
+       "title": "it"
+      }
+     ],
+     [
+      83,
+      103
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "alt"
+     },
+     [
+      85,
+      88
+     ]
+    ],
+    [
+     "End",
+     [
+      "Image",
+      {
+       "url": "img.png",
+       "title": "it"
+      }
+     ],
+     [
+      83,
+      103
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "."
+     },
+     [
+      103,
+      104
+     ]
+    ],
+    [
+     "SoftBreak",
+     {},
+     [
+      104,
+      105
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Line 1"
+     },
+     [
+      105,
+      111
+     ]
+    ],
+    [
+     "HardBreak",
+     {},
+     [
+      111,
+      114
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Line 2"
+     },
+     [
+      114,
+      120
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      9,
+      121
+     ]
+    ],
+    [
+     "Start",
+     [
+      "BlockQuote",
+      {}
+     ],
+     [
+      122,
+      130
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      124,
+      130
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Quote"
+     },
+     [
+      124,
+      129
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      124,
+      130
+     ]
+    ],
+    [
+     "End",
+     [
+      "BlockQuote",
+      {}
+     ],
+     [
+      122,
+      130
+     ]
+    ],
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      131,
+      153
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      131,
+      135
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a"
+     },
+     [
+      133,
+      134
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      131,
+      135
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      135,
+      153
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "b"
+     },
+     [
+      137,
+      138
+     ]
+    ],
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      141,
+      153
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      141,
+      153
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "nested"
+     },
+     [
+      145,
+      151
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      141,
+      153
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      141,
+      153
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      135,
+      153
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      131,
+      153
+     ]
+    ],
+    [
+     "ThematicBreak",
+     {},
+     [
+      153,
+      157
+     ]
+    ],
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": true,
+       "start": 3
+      }
+     ],
+     [
+      158,
+      173
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      158,
+      165
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "one"
+     },
+     [
+      161,
+      164
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      158,
+      165
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      165,
+      173
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "two"
+     },
+     [
+      168,
+      171
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      165,
+      173
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": true,
+       "start": 3
+      }
+     ],
+     [
+      158,
+      173
+     ]
+    ],
+    [
+     "CodeBlock",
+     {
+      "code": "x = 1\n",
+      "info": "python"
+     },
+     [
+      173,
+      192
+     ]
+    ],
+    [
+     "Html",
+     {
+      "html": "<div>raw</div>\n",
+      "block": true
+     },
+     [
+      194,
+      209
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      210,
+      255
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Inline "
+     },
+     [
+      210,
+      217
+     ]
+    ],
+    [
+     "Html",
+     {
+      "html": "<b>",
+      "block": false
+     },
+     [
+      217,
+      220
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "html"
+     },
+     [
+      220,
+      224
+     ]
+    ],
+    [
+     "Html",
+     {
+      "html": "</b>",
+      "block": false
+     },
+     [
+      224,
+      228
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      228,
+      229
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "&"
+     },
+     [
+      229,
+      234
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      234,
+      235
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "©"
+     },
+     [
+      235,
+      241
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      241,
+      242
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "*escaped"
+     },
+     [
+      243,
+      251
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "*."
+     },
+     [
+      252,
+      254
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      210,
+      255
+     ]
+    ],
+    [
+     "CodeBlock",
+     {
+      "code": "indented\n",
+      "info": ""
+     },
+     [
+      260,
+      269
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      270,
+      300
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "mailto:foo@bar.org",
+       "title": ""
+      }
+     ],
+     [
+      270,
+      283
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "foo@bar.org"
+     },
+     [
+      271,
+      282
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "mailto:foo@bar.org",
+       "title": ""
+      }
+     ],
+     [
+      270,
+      283
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      283,
+      284
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "https://x.org",
+       "title": ""
+      }
+     ],
+     [
+      284,
+      299
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "https://x.org"
+     },
+     [
+      285,
+      298
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "https://x.org",
+       "title": ""
+      }
+     ],
+     [
+      284,
+      299
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      270,
+      300
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "rich-gfm",
+   "source": "---\ntitle: Tést\n---\n# Über *uns* {#own .cls}\n\nVisit https://example.org now, ~~gone~~, ==hi==, a^2^, $x^2$ and [[Page]].\n\n> [!WARNING]\n> Careful[^n]\n\n| a | b | c |\n|:--|:-:|--:|\n| 1 | *2* | `3` |\n\n- [x] done\n- [ ] todo\n\nTerm\n: Definition\n\n$$\ny = 2\n$$\n\n## Same\n## Same\n\n[^n]: Note with **bold**.\n",
+   "options": {
+    "tables": true,
+    "strikethrough": true,
+    "task_lists": true
+   },
+   "dropped": [
+    "autolinks"
+   ],
+   "html": "<h1>Über <em>uns</em> {#own .cls}</h1>\n<p>Visit https://example.org now, <del>gone</del>, ==hi==, a^2^, $x^2$ and [[Page]].</p>\n<blockquote>\n<p>[!WARNING]\nCareful[^n]</p>\n</blockquote>\n<table><thead><tr><th style=\"text-align: left\">a</th><th style=\"text-align: center\">b</th><th style=\"text-align: right\">c</th></tr></thead><tbody>\n<tr><td style=\"text-align: left\">1</td><td style=\"text-align: center\"><em>2</em></td><td style=\"text-align: right\"><code>3</code></td></tr>\n</tbody></table>\n<ul>\n<li><input disabled=\"\" type=\"checkbox\" checked=\"\"/>\ndone</li>\n<li><input disabled=\"\" type=\"checkbox\"/>\ntodo</li>\n</ul>\n<p>Term\n: Definition</p>\n<p>$$\ny = 2\n$$</p>\n<h2>Same</h2>\n<h2>Same</h2>\n<p>[^n]: Note with <strong>bold</strong>.</p>\n",
+   "front_matter": "title: Tést\n",
+   "headings": [
+    [
+     1,
+     "Über uns {#own .cls}",
+     null
+    ],
+    [
+     2,
+     "Same",
+     null
+    ],
+    [
+     2,
+     "Same",
+     null
+    ]
+   ],
+   "events": [
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      20,
+      45
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Über "
+     },
+     [
+      22,
+      27
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      27,
+      32
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "uns"
+     },
+     [
+      28,
+      31
+     ]
+    ],
+    [
+     "End",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      27,
+      32
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " {#own .cls}"
+     },
+     [
+      32,
+      44
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      20,
+      45
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      46,
+      121
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Visit https://example.org now, "
+     },
+     [
+      46,
+      77
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Strikethrough",
+      {}
+     ],
+     [
+      77,
+      85
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "gone"
+     },
+     [
+      79,
+      83
+     ]
+    ],
+    [
+     "End",
+     [
+      "Strikethrough",
+      {}
+     ],
+     [
+      77,
+      85
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", ==hi==, a^2^, $x^2$ and "
+     },
+     [
+      85,
+      111
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "["
+     },
+     [
+      111,
+      112
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "["
+     },
+     [
+      112,
+      113
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Page"
+     },
+     [
+      113,
+      117
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "]"
+     },
+     [
+      117,
+      118
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "]"
+     },
+     [
+      118,
+      119
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "."
+     },
+     [
+      119,
+      120
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      46,
+      121
+     ]
+    ],
+    [
+     "Start",
+     [
+      "BlockQuote",
+      {}
+     ],
+     [
+      122,
+      149
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      124,
+      149
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "["
+     },
+     [
+      124,
+      125
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "!WARNING"
+     },
+     [
+      125,
+      133
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "]"
+     },
+     [
+      133,
+      134
+     ]
+    ],
+    [
+     "SoftBreak",
+     {},
+     [
+      134,
+      135
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Careful"
+     },
+     [
+      137,
+      144
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "["
+     },
+     [
+      144,
+      145
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "^n"
+     },
+     [
+      145,
+      147
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "]"
+     },
+     [
+      147,
+      148
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      124,
+      149
+     ]
+    ],
+    [
+     "End",
+     [
+      "BlockQuote",
+      {}
+     ],
+     [
+      122,
+      149
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Table",
+      {
+       "alignments": [
+        "left",
+        "center",
+        "right"
+       ]
+      }
+     ],
+     [
+      150,
+      196
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableHead",
+      {}
+     ],
+     [
+      150,
+      164
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      150,
+      164
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "left"
+      }
+     ],
+     [
+      151,
+      154
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a"
+     },
+     [
+      152,
+      153
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "left"
+      }
+     ],
+     [
+      151,
+      154
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "center"
+      }
+     ],
+     [
+      155,
+      158
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "b"
+     },
+     [
+      156,
+      157
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "center"
+      }
+     ],
+     [
+      155,
+      158
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "right"
+      }
+     ],
+     [
+      159,
+      162
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "c"
+     },
+     [
+      160,
+      161
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "right"
+      }
+     ],
+     [
+      159,
+      162
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      150,
+      164
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableHead",
+      {}
+     ],
+     [
+      150,
+      164
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableBody",
+      {}
+     ],
+     [
+      178,
+      196
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      178,
+      196
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "left"
+      }
+     ],
+     [
+      179,
+      182
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "1"
+     },
+     [
+      180,
+      181
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "left"
+      }
+     ],
+     [
+      179,
+      182
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "center"
+      }
+     ],
+     [
+      183,
+      188
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      184,
+      187
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "2"
+     },
+     [
+      185,
+      186
+     ]
+    ],
+    [
+     "End",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      184,
+      187
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "center"
+      }
+     ],
+     [
+      183,
+      188
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "right"
+      }
+     ],
+     [
+      189,
+      194
+     ]
+    ],
+    [
+     "Code",
+     {
+      "text": "3"
+     },
+     [
+      190,
+      193
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "right"
+      }
+     ],
+     [
+      189,
+      194
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      178,
+      196
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableBody",
+      {}
+     ],
+     [
+      178,
+      196
+     ]
+    ],
+    [
+     "End",
+     [
+      "Table",
+      {
+       "alignments": [
+        "left",
+        "center",
+        "right"
+       ]
+      }
+     ],
+     [
+      150,
+      196
+     ]
+    ],
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      197,
+      220
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      197,
+      208
+     ]
+    ],
+    [
+     "TaskListMarker",
+     {
+      "checked": true
+     },
+     [
+      199,
+      202
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "done"
+     },
+     [
+      203,
+      207
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      197,
+      208
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      208,
+      220
+     ]
+    ],
+    [
+     "TaskListMarker",
+     {
+      "checked": false
+     },
+     [
+      210,
+      213
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "todo"
+     },
+     [
+      214,
+      218
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      208,
+      220
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      197,
+      220
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      220,
+      238
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Term"
+     },
+     [
+      220,
+      224
+     ]
+    ],
+    [
+     "SoftBreak",
+     {},
+     [
+      224,
+      225
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ": Definition"
+     },
+     [
+      225,
+      237
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      220,
+      238
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      239,
+      251
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "$$"
+     },
+     [
+      239,
+      241
+     ]
+    ],
+    [
+     "SoftBreak",
+     {},
+     [
+      241,
+      242
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "y = 2"
+     },
+     [
+      242,
+      247
+     ]
+    ],
+    [
+     "SoftBreak",
+     {},
+     [
+      247,
+      248
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "$$"
+     },
+     [
+      248,
+      250
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      239,
+      251
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": null
+      }
+     ],
+     [
+      252,
+      260
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Same"
+     },
+     [
+      255,
+      259
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": null
+      }
+     ],
+     [
+      252,
+      260
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": null
+      }
+     ],
+     [
+      260,
+      268
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Same"
+     },
+     [
+      263,
+      267
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": null
+      }
+     ],
+     [
+      260,
+      268
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      269,
+      295
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "["
+     },
+     [
+      269,
+      270
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "^n"
+     },
+     [
+      270,
+      272
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "]"
+     },
+     [
+      272,
+      273
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ": Note with "
+     },
+     [
+      273,
+      285
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Strong",
+      {}
+     ],
+     [
+      285,
+      293
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "bold"
+     },
+     [
+      287,
+      291
+     ]
+    ],
+    [
+     "End",
+     [
+      "Strong",
+      {}
+     ],
+     [
+      285,
+      293
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "."
+     },
+     [
+      293,
+      294
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      269,
+      295
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "rich-everything",
+   "source": "---\ntitle: Tést\n---\n# Über *uns* {#own .cls}\n\nVisit https://example.org now, ~~gone~~, ==hi==, a^2^, $x^2$ and [[Page]].\n\n> [!WARNING]\n> Careful[^n]\n\n| a | b | c |\n|:--|:-:|--:|\n| 1 | *2* | `3` |\n\n- [x] done\n- [ ] todo\n\nTerm\n: Definition\n\n$$\ny = 2\n$$\n\n## Same\n## Same\n\n[^n]: Note with **bold**.\n",
+   "options": {
+    "tables": true,
+    "strikethrough": true,
+    "task_lists": true,
+    "footnotes": true,
+    "heading_ids": true,
+    "alerts": true,
+    "math": true,
+    "definition_lists": true,
+    "superscript": true,
+    "heading_attributes": true,
+    "wikilinks": true,
+    "raw_html": true,
+    "front_matter": true
+   },
+   "dropped": [
+    "autolinks",
+    "mark"
+   ],
+   "html": "<h1 id=\"über-uns\" class=\"cls\">Über <em>uns</em></h1>\n<p>Visit https://example.org now, <del>gone</del>, ==hi==, a^2^, <span class=\"math math-inline\">x^2</span> and <a href=\"Page\">Page</a>.</p>\n<blockquote class=\"markdown-alert-warning\">\n<p>Careful<sup class=\"footnote-reference\"><a href=\"#n\">1</a></sup></p>\n</blockquote>\n<table><thead><tr><th style=\"text-align: left\">a</th><th style=\"text-align: center\">b</th><th style=\"text-align: right\">c</th></tr></thead><tbody>\n<tr><td style=\"text-align: left\">1</td><td style=\"text-align: center\"><em>2</em></td><td style=\"text-align: right\"><code>3</code></td></tr>\n</tbody></table>\n<ul>\n<li><input disabled=\"\" type=\"checkbox\" checked=\"\"/>\ndone</li>\n<li><input disabled=\"\" type=\"checkbox\"/>\ntodo</li>\n</ul>\n<dl>\n<dt>Term</dt>\n<dd>Definition</dd>\n</dl>\n<p><span class=\"math math-display\">\ny = 2\n</span></p>\n<h2 id=\"same\">Same</h2>\n<h2 id=\"same-1\">Same</h2>\n<div class=\"footnote-definition\" id=\"n\"><sup class=\"footnote-definition-label\">1</sup>\n<p>Note with <strong>bold</strong>.</p>\n</div>\n",
+   "front_matter": "title: Tést\n",
+   "headings": [
+    [
+     1,
+     "Über uns",
+     "über-uns"
+    ],
+    [
+     2,
+     "Same",
+     "same"
+    ],
+    [
+     2,
+     "Same",
+     "same-1"
+    ]
+   ],
+   "events": [
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "über-uns"
+      }
+     ],
+     [
+      20,
+      45
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Über "
+     },
+     [
+      22,
+      27
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      27,
+      32
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "uns"
+     },
+     [
+      28,
+      31
+     ]
+    ],
+    [
+     "End",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      27,
+      32
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "über-uns"
+      }
+     ],
+     [
+      20,
+      45
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      46,
+      121
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Visit https://example.org now, "
+     },
+     [
+      46,
+      77
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Strikethrough",
+      {}
+     ],
+     [
+      77,
+      85
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "gone"
+     },
+     [
+      79,
+      83
+     ]
+    ],
+    [
+     "End",
+     [
+      "Strikethrough",
+      {}
+     ],
+     [
+      77,
+      85
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", ==hi==, a^2"
+     },
+     [
+      85,
+      98
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "^"
+     },
+     [
+      98,
+      99
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": ", "
+     },
+     [
+      99,
+      101
+     ]
+    ],
+    [
+     "Math",
+     {
+      "text": "x^2",
+      "display": false
+     },
+     [
+      101,
+      106
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " and "
+     },
+     [
+      106,
+      111
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "Page",
+       "title": ""
+      }
+     ],
+     [
+      111,
+      119
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Page"
+     },
+     [
+      113,
+      117
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "Page",
+       "title": ""
+      }
+     ],
+     [
+      111,
+      119
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "."
+     },
+     [
+      119,
+      120
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      46,
+      121
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Alert",
+      {
+       "kind": "warning"
+      }
+     ],
+     [
+      122,
+      149
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      137,
+      149
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Careful"
+     },
+     [
+      137,
+      144
+     ]
+    ],
+    [
+     "FootnoteReference",
+     {
+      "label": "n"
+     },
+     [
+      144,
+      148
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      137,
+      149
+     ]
+    ],
+    [
+     "End",
+     [
+      "Alert",
+      {
+       "kind": "warning"
+      }
+     ],
+     [
+      122,
+      149
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Table",
+      {
+       "alignments": [
+        "left",
+        "center",
+        "right"
+       ]
+      }
+     ],
+     [
+      150,
+      196
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableHead",
+      {}
+     ],
+     [
+      150,
+      164
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      150,
+      164
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "left"
+      }
+     ],
+     [
+      151,
+      154
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a"
+     },
+     [
+      152,
+      153
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "left"
+      }
+     ],
+     [
+      151,
+      154
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "center"
+      }
+     ],
+     [
+      155,
+      158
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "b"
+     },
+     [
+      156,
+      157
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "center"
+      }
+     ],
+     [
+      155,
+      158
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "right"
+      }
+     ],
+     [
+      159,
+      162
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "c"
+     },
+     [
+      160,
+      161
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": "right"
+      }
+     ],
+     [
+      159,
+      162
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      150,
+      164
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableHead",
+      {}
+     ],
+     [
+      150,
+      164
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableBody",
+      {}
+     ],
+     [
+      178,
+      196
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      178,
+      196
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "left"
+      }
+     ],
+     [
+      179,
+      182
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "1"
+     },
+     [
+      180,
+      181
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "left"
+      }
+     ],
+     [
+      179,
+      182
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "center"
+      }
+     ],
+     [
+      183,
+      188
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      184,
+      187
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "2"
+     },
+     [
+      185,
+      186
+     ]
+    ],
+    [
+     "End",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      184,
+      187
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "center"
+      }
+     ],
+     [
+      183,
+      188
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "right"
+      }
+     ],
+     [
+      189,
+      194
+     ]
+    ],
+    [
+     "Code",
+     {
+      "text": "3"
+     },
+     [
+      190,
+      193
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": "right"
+      }
+     ],
+     [
+      189,
+      194
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      178,
+      196
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableBody",
+      {}
+     ],
+     [
+      178,
+      196
+     ]
+    ],
+    [
+     "End",
+     [
+      "Table",
+      {
+       "alignments": [
+        "left",
+        "center",
+        "right"
+       ]
+      }
+     ],
+     [
+      150,
+      196
+     ]
+    ],
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      197,
+      220
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      197,
+      208
+     ]
+    ],
+    [
+     "TaskListMarker",
+     {
+      "checked": true
+     },
+     [
+      199,
+      202
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "done"
+     },
+     [
+      203,
+      207
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      197,
+      208
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      208,
+      220
+     ]
+    ],
+    [
+     "TaskListMarker",
+     {
+      "checked": false
+     },
+     [
+      210,
+      213
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "todo"
+     },
+     [
+      214,
+      218
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      208,
+      220
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      197,
+      220
+     ]
+    ],
+    [
+     "Start",
+     [
+      "DefinitionList",
+      {}
+     ],
+     [
+      220,
+      252
+     ]
+    ],
+    [
+     "Start",
+     [
+      "DefinitionTerm",
+      {}
+     ],
+     [
+      220,
+      225
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Term"
+     },
+     [
+      220,
+      224
+     ]
+    ],
+    [
+     "End",
+     [
+      "DefinitionTerm",
+      {}
+     ],
+     [
+      220,
+      225
+     ]
+    ],
+    [
+     "Start",
+     [
+      "DefinitionDescription",
+      {}
+     ],
+     [
+      225,
+      239
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Definition"
+     },
+     [
+      227,
+      237
+     ]
+    ],
+    [
+     "End",
+     [
+      "DefinitionDescription",
+      {}
+     ],
+     [
+      225,
+      239
+     ]
+    ],
+    [
+     "End",
+     [
+      "DefinitionList",
+      {}
+     ],
+     [
+      220,
+      252
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      239,
+      251
+     ]
+    ],
+    [
+     "Math",
+     {
+      "text": "\ny = 2\n",
+      "display": true
+     },
+     [
+      239,
+      250
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      239,
+      251
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "same"
+      }
+     ],
+     [
+      252,
+      260
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Same"
+     },
+     [
+      255,
+      259
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "same"
+      }
+     ],
+     [
+      252,
+      260
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "same-1"
+      }
+     ],
+     [
+      260,
+      268
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Same"
+     },
+     [
+      263,
+      267
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "same-1"
+      }
+     ],
+     [
+      260,
+      268
+     ]
+    ],
+    [
+     "Start",
+     [
+      "FootnoteDefinition",
+      {
+       "label": "n"
+      }
+     ],
+     [
+      269,
+      295
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      275,
+      295
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Note with "
+     },
+     [
+      275,
+      285
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Strong",
+      {}
+     ],
+     [
+      285,
+      293
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "bold"
+     },
+     [
+      287,
+      291
+     ]
+    ],
+    [
+     "End",
+     [
+      "Strong",
+      {}
+     ],
+     [
+      285,
+      293
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "."
+     },
+     [
+      293,
+      294
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      275,
+      295
+     ]
+    ],
+    [
+     "End",
+     [
+      "FootnoteDefinition",
+      {
+       "label": "n"
+      }
+     ],
+     [
+      269,
+      295
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "slugs",
+   "source": "# Hello World!\n\n## Ünïcode Straße\n\n## Hello World!\n\n### a_b-c  d `code` [link](https://x.org)\n\n# 1. Intro\n\n# C++ & C#\n\nSetext *em*\n===========\n",
+   "options": {
+    "heading_ids": true
+   },
+   "dropped": [],
+   "html": "<h1 id=\"hello-world\">Hello World!</h1>\n<h2 id=\"ünïcode-straße\">Ünïcode Straße</h2>\n<h2 id=\"hello-world-1\">Hello World!</h2>\n<h3 id=\"a_b-c-d-code-link\">a_b-c  d <code>code</code> <a href=\"https://x.org\">link</a></h3>\n<h1 id=\"1-intro\">1. Intro</h1>\n<h1 id=\"c--c\">C++ &amp; C#</h1>\n<h1 id=\"setext-em\">Setext <em>em</em></h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Hello World!",
+     "hello-world"
+    ],
+    [
+     2,
+     "Ünïcode Straße",
+     "ünïcode-straße"
+    ],
+    [
+     2,
+     "Hello World!",
+     "hello-world-1"
+    ],
+    [
+     3,
+     "a_b-c d code link",
+     "a_b-c-d-code-link"
+    ],
+    [
+     1,
+     "1. Intro",
+     "1-intro"
+    ],
+    [
+     1,
+     "C++ & C#",
+     "c--c"
+    ],
+    [
+     1,
+     "Setext em",
+     "setext-em"
+    ]
+   ],
+   "events": [
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "hello-world"
+      }
+     ],
+     [
+      0,
+      15
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Hello World!"
+     },
+     [
+      2,
+      14
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "hello-world"
+      }
+     ],
+     [
+      0,
+      15
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "ünïcode-straße"
+      }
+     ],
+     [
+      16,
+      34
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Ünïcode Straße"
+     },
+     [
+      19,
+      33
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "ünïcode-straße"
+      }
+     ],
+     [
+      16,
+      34
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "hello-world-1"
+      }
+     ],
+     [
+      35,
+      51
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Hello World!"
+     },
+     [
+      38,
+      50
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "hello-world-1"
+      }
+     ],
+     [
+      35,
+      51
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 3,
+       "id": "a_b-c-d-code-link"
+      }
+     ],
+     [
+      52,
+      94
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a_b-c  d "
+     },
+     [
+      56,
+      65
+     ]
+    ],
+    [
+     "Code",
+     {
+      "text": "code"
+     },
+     [
+      65,
+      71
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      71,
+      72
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "https://x.org",
+       "title": ""
+      }
+     ],
+     [
+      72,
+      93
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "link"
+     },
+     [
+      73,
+      77
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "https://x.org",
+       "title": ""
+      }
+     ],
+     [
+      72,
+      93
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 3,
+       "id": "a_b-c-d-code-link"
+      }
+     ],
+     [
+      52,
+      94
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "1-intro"
+      }
+     ],
+     [
+      95,
+      106
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "1. Intro"
+     },
+     [
+      97,
+      105
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "1-intro"
+      }
+     ],
+     [
+      95,
+      106
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "c--c"
+      }
+     ],
+     [
+      107,
+      118
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "C++ & C#"
+     },
+     [
+      109,
+      117
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "c--c"
+      }
+     ],
+     [
+      107,
+      118
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "setext-em"
+      }
+     ],
+     [
+      119,
+      143
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Setext "
+     },
+     [
+      119,
+      126
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      126,
+      130
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "em"
+     },
+     [
+      127,
+      129
+     ]
+    ],
+    [
+     "End",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      126,
+      130
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "setext-em"
+      }
+     ],
+     [
+      119,
+      143
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "slugs-prefix",
+   "source": "# Hello World!\n\n## Ünïcode Straße\n\n## Hello World!\n\n### a_b-c  d `code` [link](https://x.org)\n\n# 1. Intro\n\n# C++ & C#\n\nSetext *em*\n===========\n",
+   "options": {
+    "heading_ids": true,
+    "heading_id_prefix": "h-"
+   },
+   "dropped": [],
+   "html": "<h1 id=\"h-hello-world\">Hello World!</h1>\n<h2 id=\"h-ünïcode-straße\">Ünïcode Straße</h2>\n<h2 id=\"h-hello-world-1\">Hello World!</h2>\n<h3 id=\"h-a_b-c-d-code-link\">a_b-c  d <code>code</code> <a href=\"https://x.org\">link</a></h3>\n<h1 id=\"h-1-intro\">1. Intro</h1>\n<h1 id=\"h-c--c\">C++ &amp; C#</h1>\n<h1 id=\"h-setext-em\">Setext <em>em</em></h1>\n",
+   "front_matter": null,
+   "headings": [
+    [
+     1,
+     "Hello World!",
+     "h-hello-world"
+    ],
+    [
+     2,
+     "Ünïcode Straße",
+     "h-ünïcode-straße"
+    ],
+    [
+     2,
+     "Hello World!",
+     "h-hello-world-1"
+    ],
+    [
+     3,
+     "a_b-c d code link",
+     "h-a_b-c-d-code-link"
+    ],
+    [
+     1,
+     "1. Intro",
+     "h-1-intro"
+    ],
+    [
+     1,
+     "C++ & C#",
+     "h-c--c"
+    ],
+    [
+     1,
+     "Setext em",
+     "h-setext-em"
+    ]
+   ],
+   "events": [
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "h-hello-world"
+      }
+     ],
+     [
+      0,
+      15
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Hello World!"
+     },
+     [
+      2,
+      14
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "h-hello-world"
+      }
+     ],
+     [
+      0,
+      15
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "h-ünïcode-straße"
+      }
+     ],
+     [
+      16,
+      34
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Ünïcode Straße"
+     },
+     [
+      19,
+      33
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "h-ünïcode-straße"
+      }
+     ],
+     [
+      16,
+      34
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "h-hello-world-1"
+      }
+     ],
+     [
+      35,
+      51
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Hello World!"
+     },
+     [
+      38,
+      50
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 2,
+       "id": "h-hello-world-1"
+      }
+     ],
+     [
+      35,
+      51
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 3,
+       "id": "h-a_b-c-d-code-link"
+      }
+     ],
+     [
+      52,
+      94
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a_b-c  d "
+     },
+     [
+      56,
+      65
+     ]
+    ],
+    [
+     "Code",
+     {
+      "text": "code"
+     },
+     [
+      65,
+      71
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      71,
+      72
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Link",
+      {
+       "url": "https://x.org",
+       "title": ""
+      }
+     ],
+     [
+      72,
+      93
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "link"
+     },
+     [
+      73,
+      77
+     ]
+    ],
+    [
+     "End",
+     [
+      "Link",
+      {
+       "url": "https://x.org",
+       "title": ""
+      }
+     ],
+     [
+      72,
+      93
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 3,
+       "id": "h-a_b-c-d-code-link"
+      }
+     ],
+     [
+      52,
+      94
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "h-1-intro"
+      }
+     ],
+     [
+      95,
+      106
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "1. Intro"
+     },
+     [
+      97,
+      105
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "h-1-intro"
+      }
+     ],
+     [
+      95,
+      106
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "h-c--c"
+      }
+     ],
+     [
+      107,
+      118
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "C++ & C#"
+     },
+     [
+      109,
+      117
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "h-c--c"
+      }
+     ],
+     [
+      107,
+      118
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "h-setext-em"
+      }
+     ],
+     [
+      119,
+      143
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Setext "
+     },
+     [
+      119,
+      126
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      126,
+      130
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "em"
+     },
+     [
+      127,
+      129
+     ]
+    ],
+    [
+     "End",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      126,
+      130
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": "h-setext-em"
+      }
+     ],
+     [
+      119,
+      143
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "spans",
+   "source": "---\ntitle: x\n---\n# Tité *em*\n\nPara with `code`.\n\n| a |\n|---|\n| 1 |\n\n```py\nx = 1\n```\n\n- [x] done\n",
+   "options": {
+    "tables": true,
+    "task_lists": true
+   },
+   "dropped": [],
+   "html": "<h1>Tité <em>em</em></h1>\n<p>Para with <code>code</code>.</p>\n<table><thead><tr><th>a</th></tr></thead><tbody>\n<tr><td>1</td></tr>\n</tbody></table>\n<pre><code class=\"language-py\">x = 1\n</code></pre>\n<ul>\n<li><input disabled=\"\" type=\"checkbox\" checked=\"\"/>\ndone</li>\n</ul>\n",
+   "front_matter": "title: x\n",
+   "headings": [
+    [
+     1,
+     "Tité em",
+     null
+    ]
+   ],
+   "events": [
+    [
+     "Start",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      17,
+      29
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Tité "
+     },
+     [
+      19,
+      24
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      24,
+      28
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "em"
+     },
+     [
+      25,
+      27
+     ]
+    ],
+    [
+     "End",
+     [
+      "Emphasis",
+      {}
+     ],
+     [
+      24,
+      28
+     ]
+    ],
+    [
+     "End",
+     [
+      "Heading",
+      {
+       "level": 1,
+       "id": null
+      }
+     ],
+     [
+      17,
+      29
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      30,
+      48
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "Para with "
+     },
+     [
+      30,
+      40
+     ]
+    ],
+    [
+     "Code",
+     {
+      "text": "code"
+     },
+     [
+      40,
+      46
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "."
+     },
+     [
+      46,
+      47
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      30,
+      48
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Table",
+      {
+       "alignments": [
+        null
+       ]
+      }
+     ],
+     [
+      49,
+      67
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableHead",
+      {}
+     ],
+     [
+      49,
+      55
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      49,
+      55
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": null
+      }
+     ],
+     [
+      50,
+      53
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "a"
+     },
+     [
+      51,
+      52
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": true,
+       "align": null
+      }
+     ],
+     [
+      50,
+      53
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      49,
+      55
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableHead",
+      {}
+     ],
+     [
+      49,
+      55
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableBody",
+      {}
+     ],
+     [
+      61,
+      67
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      61,
+      67
+     ]
+    ],
+    [
+     "Start",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": null
+      }
+     ],
+     [
+      62,
+      65
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "1"
+     },
+     [
+      63,
+      64
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableCell",
+      {
+       "header": false,
+       "align": null
+      }
+     ],
+     [
+      62,
+      65
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableRow",
+      {}
+     ],
+     [
+      61,
+      67
+     ]
+    ],
+    [
+     "End",
+     [
+      "TableBody",
+      {}
+     ],
+     [
+      61,
+      67
+     ]
+    ],
+    [
+     "End",
+     [
+      "Table",
+      {
+       "alignments": [
+        null
+       ]
+      }
+     ],
+     [
+      49,
+      67
+     ]
+    ],
+    [
+     "CodeBlock",
+     {
+      "code": "x = 1\n",
+      "info": "py"
+     },
+     [
+      68,
+      83
+     ]
+    ],
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      85,
+      96
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      85,
+      96
+     ]
+    ],
+    [
+     "TaskListMarker",
+     {
+      "checked": true
+     },
+     [
+      87,
+      90
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "done"
+     },
+     [
+      91,
+      95
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      85,
+      96
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      85,
+      96
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "loose-list",
+   "source": "- [x] done\n\n- todo\n",
+   "options": {
+    "task_lists": true
+   },
+   "dropped": [],
+   "html": "<ul>\n<li>\n<p><input disabled=\"\" type=\"checkbox\" checked=\"\"/>\ndone</p>\n</li>\n<li>\n<p>todo</p>\n</li>\n</ul>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      0,
+      19
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      0,
+      12
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      6,
+      11
+     ]
+    ],
+    [
+     "TaskListMarker",
+     {
+      "checked": true
+     },
+     [
+      2,
+      5
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "done"
+     },
+     [
+      6,
+      10
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      6,
+      11
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      0,
+      12
+     ]
+    ],
+    [
+     "Start",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      12,
+      19
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      14,
+      19
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "todo"
+     },
+     [
+      14,
+      18
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      14,
+      19
+     ]
+    ],
+    [
+     "End",
+     [
+      "ListItem",
+      {}
+     ],
+     [
+      12,
+      19
+     ]
+    ],
+    [
+     "End",
+     [
+      "List",
+      {
+       "ordered": false,
+       "start": 1
+      }
+     ],
+     [
+      0,
+      19
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "indented",
+   "source": "    x = 1\n\n\n\n    y\n\nafter\n",
+   "options": {},
+   "dropped": [],
+   "html": "<pre><code>x = 1\n\n\n\ny\n</code></pre>\n<p>after</p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "CodeBlock",
+     {
+      "code": "x = 1\n\n\n\ny\n",
+      "info": ""
+     },
+     [
+      4,
+      19
+     ]
+    ],
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      20,
+      26
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "after"
+     },
+     [
+      20,
+      25
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      20,
+      26
+     ]
+    ]
+   ]
+  },
+  {
+   "engine": "pulldown-cmark",
+   "case": "entities",
+   "source": "&amp; &copy; &#35; &#x41; &bogus; &copy x `a<b &amp;`\n",
+   "options": {},
+   "dropped": [],
+   "html": "<p>&amp; © # A &amp;bogus; &amp;copy x <code>a&lt;b &amp;amp;</code></p>\n",
+   "front_matter": null,
+   "headings": [],
+   "events": [
+    [
+     "Start",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      54
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "&"
+     },
+     [
+      0,
+      5
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      5,
+      6
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "©"
+     },
+     [
+      6,
+      12
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      12,
+      13
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "#"
+     },
+     [
+      13,
+      18
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " "
+     },
+     [
+      18,
+      19
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": "A"
+     },
+     [
+      19,
+      25
+     ]
+    ],
+    [
+     "Text",
+     {
+      "text": " &bogus; &copy x "
+     },
+     [
+      25,
+      42
+     ]
+    ],
+    [
+     "Code",
+     {
+      "text": "a<b &amp;"
+     },
+     [
+      42,
+      53
+     ]
+    ],
+    [
+     "End",
+     [
+      "Paragraph",
+      {}
+     ],
+     [
+      0,
+      54
+     ]
+    ]
+   ]
+  }
+ ]
+}
