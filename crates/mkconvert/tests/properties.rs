@@ -1,0 +1,154 @@
+//! Properties that hold for any Markdown.
+
+use mkconvert::{
+    Event, FormatOptions, MarkdownEngine, MarkdownOptions, Span, events, format_markdown, render,
+};
+use proptest::prelude::*;
+
+fn everything() -> MarkdownOptions {
+    MarkdownOptions {
+        footnotes: true,
+        heading_ids: true,
+        heading_attributes: true,
+        alerts: true,
+        math: true,
+        definition_lists: true,
+        superscript: true,
+        mark: true,
+        wikilinks: true,
+        ..MarkdownOptions::gfm()
+    }
+}
+
+/// Text made of pieces that mean something in Markdown.
+fn markdown() -> impl Strategy<Value = String> {
+    let piece = prop::sample::select(vec![
+        "a",
+        "é",
+        "好",
+        "𝄞",
+        " ",
+        "  ",
+        "    ",
+        "\t",
+        "\n",
+        "\n\n",
+        "\r\n",
+        "# ",
+        "## ",
+        "> ",
+        "- ",
+        "1. ",
+        "- [x] ",
+        "- [ ] ",
+        "*",
+        "**",
+        "_",
+        "~~",
+        "==",
+        "^",
+        "`",
+        "``",
+        "```\n",
+        "$",
+        "$$",
+        "[",
+        "]",
+        "(",
+        ")",
+        "](",
+        "[^1]",
+        "[^1]: ",
+        "[[",
+        "]]",
+        "|",
+        "|-|-|\n",
+        "| a | b |\n",
+        "<b>",
+        "</b>",
+        "<div>\n",
+        "&amp;",
+        "&copy;",
+        "\\",
+        "\\*",
+        "---\n",
+        "===\n",
+        ": ",
+        "{#x}",
+        "> [!NOTE]\n",
+        "www.x.org",
+        "https://x.org",
+        "<a@b.org>",
+        "!",
+        "\"",
+    ]);
+    prop::collection::vec(piece, 0..40).prop_map(|pieces| pieces.concat())
+}
+
+fn check_events(source: &str, engine: MarkdownEngine) {
+    let options = everything();
+    let events = events(source, engine, &options);
+    let chars: Vec<char> = source.chars().collect();
+    let mut open: Vec<(&Event, Span)> = Vec::new();
+    let mut after_text = false;
+    for (event, span) in &events {
+        assert!(
+            span.start <= span.end && span.end <= chars.len(),
+            "{event:?} {span:?}"
+        );
+        assert!(
+            !(after_text && matches!(event, Event::Text(_))),
+            "split text"
+        );
+        after_text = matches!(event, Event::Text(_));
+        if let Some((parent, around)) = open.last()
+            && !matches!(event, Event::End(_) | Event::TaskListMarker { .. })
+        {
+            let inside = around.start <= span.start && span.end <= around.end;
+            assert!(
+                inside,
+                "{event:?} {span:?} is outside of {parent:?} {around:?}"
+            );
+        }
+        match event {
+            Event::Start(_) => open.push((event, *span)),
+            Event::End(tag) => {
+                let (start, start_span) = open.pop().expect("End without Start");
+                assert_eq!(start, &Event::Start(tag.clone()));
+                assert_eq!(start_span, *span);
+            }
+            Event::Code(code) if !code.contains('|') => {
+                let source: String = chars[span.start..span.end].iter().collect();
+                assert!(source.contains('`'), "{code:?} is not at {source:?}");
+            }
+            _ => {}
+        }
+    }
+    assert!(open.is_empty());
+    let ids: Vec<_> = events
+        .iter()
+        .filter_map(|(event, _)| match event {
+            Event::Start(mkconvert::Tag::Heading { id, .. }) => Some(id.clone()),
+            _ => None,
+        })
+        .collect();
+    let headings = render(source, engine, &options).headings;
+    assert_eq!(ids, headings.into_iter().map(|h| h.id).collect::<Vec<_>>());
+}
+
+proptest! {
+    #[test]
+    fn comrak_events_are_consistent(source in markdown()) {
+        check_events(&source, MarkdownEngine::Comrak);
+    }
+
+    #[test]
+    fn pulldown_cmark_events_are_consistent(source in markdown()) {
+        check_events(&source, MarkdownEngine::PulldownCmark);
+    }
+
+    #[test]
+    fn formatting_does_not_panic(source in markdown()) {
+        format_markdown(&source, &everything(), FormatOptions::default());
+    }
+}

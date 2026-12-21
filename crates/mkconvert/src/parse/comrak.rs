@@ -1,0 +1,404 @@
+//! The comrak engine.
+
+use std::fmt::Write as _;
+
+use comrak::html::ChildRendering;
+use comrak::nodes::{Attributes, NodeValue, Sourcepos, TableAlignment};
+use comrak::{Arena, Node, Options, arena_tree::NodeEdge, create_formatter, parse_document};
+
+use super::collapse;
+use crate::event::Events;
+use crate::slug::SlugRegistry;
+use crate::{Alignment, Event, Heading, MarkdownOptions, Span, Tag};
+
+pub(crate) fn options(o: &MarkdownOptions) -> Options<'static> {
+    let mut options = Options::default();
+    let ext = &mut options.extension;
+    ext.table = o.tables;
+    ext.strikethrough = o.strikethrough;
+    ext.autolink = o.autolinks;
+    ext.tasklist = o.task_lists;
+    ext.footnotes = o.footnotes;
+    ext.alerts = o.alerts;
+    ext.math_dollars = o.math;
+    ext.description_lists = o.definition_lists;
+    ext.superscript = o.superscript;
+    ext.subscript = o.subscript;
+    ext.highlight = o.mark;
+    ext.header_attributes = o.heading_attributes;
+    ext.wikilinks_title_after_pipe = o.wikilinks;
+    ext.underline = o.comrak.underline;
+    ext.spoiler = o.comrak.spoiler;
+    ext.greentext = o.comrak.greentext;
+    ext.multiline_block_quotes = o.comrak.multiline_block_quotes;
+    ext.math_code = o.comrak.math_code;
+    let parse = &mut options.parse;
+    parse.smart = o.smart_punctuation;
+    parse.relaxed_autolinks = o.comrak.relaxed_autolinks;
+    parse.relaxed_tasklist_matching = o.comrak.relaxed_task_lists;
+    parse
+        .default_info_string
+        .clone_from(&o.comrak.default_info_string);
+    let render = &mut options.render;
+    render.hardbreaks = o.hard_breaks;
+    render.r#unsafe = o.raw_html;
+    render.escape = !o.raw_html;
+    render.github_pre_lang = o.comrak.github_pre_lang;
+    render.full_info_string = o.comrak.full_info_string;
+    render.sourcepos = o.comrak.sourcepos;
+    options
+}
+
+// Headings with the ids from the tree. comrak writes attributes only if raw HTML is allowed, and
+// its own `header_id_prefix` adds a link to every heading.
+create_formatter!(HeadingFormatter, {
+    NodeValue::Heading(ref heading) => |context, node, entering| {
+        if entering {
+            context.cr()?;
+            write!(context, "<h{}", heading.level)?;
+            let data = node.data();
+            if let Some(attributes) = &data.attrs {
+                if let Some(id) = &attributes.id {
+                    context.write_str(" id=\"")?;
+                    context.escape(id)?;
+                    context.write_str("\"")?;
+                }
+                if !attributes.classes.is_empty() {
+                    context.write_str(" class=\"")?;
+                    context.escape(&attributes.classes.join(" "))?;
+                    context.write_str("\"")?;
+                }
+            }
+            if context.options.render.sourcepos {
+                write!(context, " data-sourcepos=\"{}\"", data.sourcepos)?;
+            }
+            context.write_str(">")?;
+        } else {
+            writeln!(context, "</h{}>", heading.level)?;
+        }
+        return Ok(ChildRendering::HTML);
+    },
+});
+
+pub(super) fn render(text: &str, o: &MarkdownOptions) -> (String, Vec<Heading>) {
+    let options = options(o);
+    let arena = Arena::new();
+    let root = parse_document(&arena, text, &options);
+    let headings = assign_ids(root, o);
+    let mut html = String::with_capacity(text.len() * 3 / 2);
+    HeadingFormatter::format_document(root, &options, &mut html)
+        .expect("writing to a String does not fail");
+    (html, headings)
+}
+
+/// Set the final id of every heading in the tree.
+fn assign_ids<'a>(root: Node<'a>, o: &MarkdownOptions) -> Vec<Heading> {
+    let mut registry = SlugRegistry::new(&o.heading_id_prefix);
+    let mut headings = Vec::new();
+    for node in root.descendants() {
+        let NodeValue::Heading(heading) = &node.data().value else {
+            continue;
+        };
+        let level = heading.level;
+        let text = heading_text(node);
+        headings.push((
+            node,
+            Heading {
+                level,
+                text,
+                id: None,
+            },
+        ));
+    }
+    for (node, heading) in &mut headings {
+        let mut data = node.data_mut();
+        let explicit = data.attrs.as_ref().and_then(|a| a.id.clone());
+        heading.id = match explicit {
+            Some(id) if o.heading_ids => Some(registry.explicit(&id)),
+            None if o.heading_ids => Some(registry.slug(&heading.text)),
+            explicit => explicit,
+        };
+        if heading.id.is_some() {
+            let attributes = data.attrs.get_or_insert_with(Box::<Attributes>::default);
+            attributes.id.clone_from(&heading.id);
+        }
+    }
+    headings.into_iter().map(|(_, heading)| heading).collect()
+}
+
+fn heading_text<'a>(heading: Node<'a>) -> String {
+    let mut text = String::new();
+    let mut images = 0;
+    for edge in heading.traverse() {
+        match edge {
+            NodeEdge::Start(node) => match &node.data().value {
+                NodeValue::Image(_) => images += 1,
+                _ if images > 0 => {}
+                NodeValue::Text(part) => text.push_str(part),
+                NodeValue::Code(code) => text.push_str(&code.literal),
+                NodeValue::Math(math) => text.push_str(&math.literal),
+                NodeValue::SoftBreak | NodeValue::LineBreak => text.push(' '),
+                _ => {}
+            },
+            NodeEdge::End(node) => {
+                if matches!(node.data().value, NodeValue::Image(_)) {
+                    images -= 1;
+                }
+            }
+        }
+    }
+    collapse(&text)
+}
+
+pub(super) fn events(text: &str, o: &MarkdownOptions) -> Events {
+    let mut options = options(o);
+    options.parse.sourcepos_chars = true;
+    let arena = Arena::new();
+    let root = parse_document(&arena, text, &options);
+    assign_ids(root, o);
+    let lines = Lines::new(text);
+    let mut events = Events::default();
+    // Whether the body of the innermost table has started (tables don't nest) and its span.
+    let mut body: Option<Span> = None;
+    // The checkbox of the item just started: it goes into the item's first paragraph, if any.
+    let mut checkbox: Option<(Event, Span)> = None;
+    for edge in root.traverse() {
+        let (node, entering) = match edge {
+            NodeEdge::Start(node) => (node, true),
+            NodeEdge::End(node) => (node, false),
+        };
+        let data = node.data();
+        let span = lines.span(data.sourcepos);
+        // Leaves: once, when entering.
+        if let Some(event) = leaf(&data.value, o) {
+            if entering {
+                if let Some((marker, span)) = checkbox.take() {
+                    events.push(marker, span);
+                }
+                events.push(event, span);
+            }
+            continue;
+        }
+        if matches!(data.value, NodeValue::Paragraph) && in_tight_item(node) {
+            continue;
+        }
+        let Some(tag) = tag(node, &data.value) else {
+            continue;
+        };
+        let is_paragraph = tag == Tag::Paragraph;
+        if (!entering || !is_paragraph)
+            && let Some((marker, span)) = checkbox.take()
+        {
+            events.push(marker, span);
+        }
+        if entering {
+            if let NodeValue::TableRow(row) = &data.value {
+                if row.header {
+                    events.push(Event::Start(Tag::TableHead), span);
+                } else if body.is_none() {
+                    let table = node
+                        .parent()
+                        .map_or(span, |t| lines.span(t.data().sourcepos));
+                    let body_span = Span {
+                        start: span.start,
+                        end: table.end.max(span.end),
+                    };
+                    body = Some(body_span);
+                    events.push(Event::Start(Tag::TableBody), body_span);
+                }
+            }
+            events.push(Event::Start(tag), span);
+            if let NodeValue::TaskItem(item) = &data.value {
+                let checked = item.symbol.is_some();
+                // comrak has the position of the character in the brackets.
+                let symbol = lines.span(item.symbol_sourcepos);
+                let marker = Span {
+                    start: symbol.start.saturating_sub(1),
+                    end: (symbol.end + 1).min(lines.len),
+                };
+                checkbox = Some((Event::TaskListMarker { checked }, marker));
+            } else if let Some((marker, span)) = checkbox.take() {
+                events.push(marker, span);
+            }
+        } else {
+            if matches!(data.value, NodeValue::Table(_))
+                && let Some(span) = body.take()
+            {
+                events.push(Event::End(Tag::TableBody), span);
+            }
+            events.push(Event::End(tag), span);
+            if matches!(&data.value, NodeValue::TableRow(row) if row.header) {
+                events.push(Event::End(Tag::TableHead), span);
+            }
+        }
+    }
+    events
+}
+
+fn leaf(value: &NodeValue, o: &MarkdownOptions) -> Option<Event> {
+    Some(match value {
+        NodeValue::Text(text) => Event::Text(text.to_string()),
+        NodeValue::Code(code) => Event::Code(code.literal.clone()),
+        NodeValue::CodeBlock(block) => Event::CodeBlock {
+            code: block.literal.clone(),
+            info: block.info.clone(),
+        },
+        NodeValue::SoftBreak if o.hard_breaks => Event::HardBreak,
+        NodeValue::SoftBreak => Event::SoftBreak,
+        NodeValue::LineBreak => Event::HardBreak,
+        NodeValue::ThematicBreak(_) => Event::ThematicBreak,
+        NodeValue::HtmlBlock(block) if o.raw_html => Event::Html {
+            html: block.literal.clone(),
+            block: true,
+        },
+        NodeValue::HtmlBlock(block) => Event::Text(block.literal.clone()),
+        NodeValue::HtmlInline(html) if o.raw_html => Event::Html {
+            html: html.clone(),
+            block: false,
+        },
+        NodeValue::HtmlInline(html) => Event::Text(html.clone()),
+        NodeValue::Math(math) => Event::Math {
+            text: math.literal.clone(),
+            display: math.display_math,
+        },
+        NodeValue::MathBlock(math) => Event::Math {
+            text: math.literal.clone(),
+            display: true,
+        },
+        NodeValue::FootnoteReference(reference) => Event::FootnoteReference {
+            label: reference.name.clone(),
+        },
+        _ => return None,
+    })
+}
+
+/// The tag of a container; `None` for nodes without one, whose children still count.
+fn tag<'a>(node: Node<'a>, value: &NodeValue) -> Option<Tag> {
+    Some(match value {
+        NodeValue::Paragraph => Tag::Paragraph,
+        NodeValue::Heading(heading) => Tag::Heading {
+            level: heading.level,
+            id: node.data().attrs.as_ref().and_then(|a| a.id.clone()),
+        },
+        NodeValue::BlockQuote | NodeValue::MultilineBlockQuote(_) => Tag::BlockQuote,
+        NodeValue::Alert(alert) => Tag::Alert {
+            kind: alert.alert_type.default_title().to_lowercase(),
+        },
+        NodeValue::List(list) => {
+            let ordered = list.list_type == comrak::nodes::ListType::Ordered;
+            Tag::List {
+                ordered,
+                start: if ordered { list.start as u64 } else { 1 },
+            }
+        }
+        NodeValue::Item(_) | NodeValue::TaskItem(_) => Tag::ListItem,
+        NodeValue::Emph(_) => Tag::Emphasis,
+        NodeValue::Strong(_) => Tag::Strong,
+        NodeValue::Strikethrough(_) => Tag::Strikethrough,
+        NodeValue::Superscript => Tag::Superscript,
+        NodeValue::Subscript => Tag::Subscript,
+        NodeValue::Highlight => Tag::Mark,
+        NodeValue::Link(link) => Tag::Link {
+            url: link.url.clone(),
+            title: link.title.clone(),
+        },
+        NodeValue::WikiLink(link) => Tag::Link {
+            url: link.url.clone(),
+            title: String::new(),
+        },
+        NodeValue::Image(link) => Tag::Image {
+            url: link.url.clone(),
+            title: link.title.clone(),
+        },
+        NodeValue::Table(table) => Tag::Table {
+            alignments: table.alignments.iter().copied().map(alignment).collect(),
+        },
+        NodeValue::TableRow(_) => Tag::TableRow,
+        NodeValue::TableCell => table_cell(node),
+        NodeValue::FootnoteDefinition(definition) => Tag::FootnoteDefinition {
+            label: definition.name.clone(),
+        },
+        NodeValue::DescriptionList => Tag::DefinitionList,
+        NodeValue::DescriptionTerm => Tag::DefinitionTerm,
+        NodeValue::DescriptionDetails => Tag::DefinitionDescription,
+        _ => return None,
+    })
+}
+
+fn table_cell<'a>(cell: Node<'a>) -> Tag {
+    let row = cell.parent();
+    let header =
+        row.is_some_and(|row| matches!(&row.data().value, NodeValue::TableRow(r) if r.header));
+    let column = cell.preceding_siblings().count() - 1;
+    let align = row.and_then(|row| row.parent()).and_then(|table| {
+        let data = table.data();
+        let NodeValue::Table(table) = &data.value else {
+            return None;
+        };
+        alignment(*table.alignments.get(column)?)
+    });
+    Tag::TableCell { header, align }
+}
+
+fn alignment(alignment: TableAlignment) -> Option<Alignment> {
+    match alignment {
+        TableAlignment::None => None,
+        TableAlignment::Left => Some(Alignment::Left),
+        TableAlignment::Center => Some(Alignment::Center),
+        TableAlignment::Right => Some(Alignment::Right),
+    }
+}
+
+/// Whether HTML shows this paragraph without a `<p>`.
+fn in_tight_item<'a>(paragraph: Node<'a>) -> bool {
+    let Some(item) = paragraph.parent() else {
+        return false;
+    };
+    match &item.data().value {
+        NodeValue::Item(_) | NodeValue::TaskItem(_) => item
+            .parent()
+            .is_some_and(|list| matches!(&list.data().value, NodeValue::List(l) if l.tight)),
+        NodeValue::DescriptionTerm => true,
+        NodeValue::DescriptionDetails => item
+            .parent()
+            .is_some_and(|i| matches!(&i.data().value, NodeValue::DescriptionItem(d) if d.tight)),
+        _ => false,
+    }
+}
+
+/// Turns comrak's lines and columns into character offsets.
+struct Lines {
+    /// The offset of the first character of each line.
+    starts: Vec<usize>,
+    len: usize,
+}
+
+impl Lines {
+    fn new(text: &str) -> Self {
+        let mut starts = vec![0];
+        let mut len = 0;
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            len += 1;
+            if c == '\n' || (c == '\r' && chars.peek() != Some(&'\n')) {
+                starts.push(len);
+            }
+        }
+        Self { starts, len }
+    }
+
+    /// Positions count from 1 and include the last character.
+    fn span(&self, position: Sourcepos) -> Span {
+        let line = |line: usize| {
+            let index = line.saturating_sub(1);
+            self.starts.get(index).copied().unwrap_or(self.len)
+        };
+        let start = line(position.start.line) + position.start.column.saturating_sub(1);
+        let end = line(position.end.line) + position.end.column;
+        let start = start.min(self.len);
+        Span {
+            start,
+            end: end.clamp(start, self.len),
+        }
+    }
+}

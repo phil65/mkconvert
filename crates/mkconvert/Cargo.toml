@@ -1,0 +1,25 @@
+[package]
+name = "mkconvert"
+description = "One API over Rust Markdown engines: Markdown to HTML, parse events with source positions, HTML to Markdown, formatting"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["markdown", "commonmark", "gfm", "html", "html-to-markdown"]
+categories = ["text-processing", "parser-implementations"]
+
+[dependencies]
+ammonia.workspace = true
+comrak.workspace = true
+htmd.workspace = true
+mdream.workspace = true
+pulldown-cmark.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true

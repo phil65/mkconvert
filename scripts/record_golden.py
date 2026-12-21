@@ -181,7 +181,7 @@ def record_format() -> list[dict[str, Any]]:
 
 def main() -> None:
     """Write the golden files."""
-    out = ROOT / "tests" / "golden"
+    out = ROOT / "crates" / "mkconvert" / "tests" / "golden"
     for name, records in {
         "markdown": record_markdown(),
         "html_to_markdown": record_html(),

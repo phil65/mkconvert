@@ -1,0 +1,84 @@
+//! The htmd engine.
+
+use htmd::HtmlToMarkdown;
+use htmd::options::{
+    BrStyle, BulletListMarker, CodeBlockFence, CodeBlockStyle as HtmdCodeBlockStyle,
+    HeadingStyle as HtmdHeadingStyle, HrStyle as HtmdHrStyle,
+    LinkReferenceStyle as HtmdReferenceStyle, LinkStyle as HtmdLinkStyle, NestingDepthLimit,
+    Options, TranslationMode as HtmdTranslationMode,
+};
+
+use crate::{
+    CodeBlockStyle, CodeFence, Error, HeadingStyle, HrStyle, HtmlToMarkdownOptions, LineBreak,
+    LinkReferenceStyle, LinkStyle, ListMarker, Result, TranslationMode,
+};
+
+/// The deepest nesting that is converted; browsers stop at 512, too. htmd recurses into elements:
+/// without a limit a few thousand levels overflow the stack, which aborts the process.
+pub(super) const MAX_DEPTH: usize = 512;
+
+/// Never part of the text.
+const INVISIBLE: [&str; 5] = ["head", "script", "style", "template", "noscript"];
+
+pub(super) fn convert(html: &str, o: &HtmlToMarkdownOptions) -> Result<String> {
+    let options = Options {
+        heading_style: match o.heading_style {
+            HeadingStyle::Atx => HtmdHeadingStyle::Atx,
+            HeadingStyle::Setext => HtmdHeadingStyle::Setex,
+        },
+        bullet_list_marker: match o.bullet_marker {
+            ListMarker::Star => BulletListMarker::Asterisk,
+            ListMarker::Dash | ListMarker::Plus => BulletListMarker::Dash,
+        },
+        code_block_style: match o.code_block_style {
+            CodeBlockStyle::Fenced => HtmdCodeBlockStyle::Fenced,
+            CodeBlockStyle::Indented => HtmdCodeBlockStyle::Indented,
+        },
+        code_block_fence: match o.code_fence {
+            CodeFence::Backticks => CodeBlockFence::Backticks,
+            CodeFence::Tildes => CodeBlockFence::Tildes,
+        },
+        br_style: match o.line_break {
+            LineBreak::Spaces => BrStyle::TwoSpaces,
+            LineBreak::Backslash => BrStyle::Backslash,
+        },
+        link_style: match o.link_style {
+            LinkStyle::Inline => HtmdLinkStyle::Inlined,
+            LinkStyle::Reference => HtmdLinkStyle::Referenced,
+        },
+        hr_style: match o.htmd.hr_style {
+            HrStyle::Dashes => HtmdHrStyle::Dashes,
+            HrStyle::Asterisks => HtmdHrStyle::Asterisks,
+            HrStyle::Underscores => HtmdHrStyle::Underscores,
+        },
+        link_reference_style: match o.htmd.link_reference_style {
+            LinkReferenceStyle::Full => HtmdReferenceStyle::Full,
+            LinkReferenceStyle::Collapsed => HtmdReferenceStyle::Collapsed,
+            LinkReferenceStyle::Shortcut => HtmdReferenceStyle::Shortcut,
+        },
+        translation_mode: match o.htmd.translation_mode {
+            TranslationMode::Pure => HtmdTranslationMode::Pure,
+            TranslationMode::Faithful => HtmdTranslationMode::Faithful,
+        },
+        preformatted_code: o.htmd.preformatted_code,
+        pad_table_cells: o.htmd.pad_table_cells,
+        ul_bullet_spacing: o.htmd.ul_bullet_spacing,
+        ol_number_spacing: o.htmd.ol_number_spacing,
+        nesting_depth_limit: NestingDepthLimit::Error(MAX_DEPTH),
+        ..Options::default()
+    };
+    let skipped: Vec<String> = o.skip_tags.iter().map(|t| t.to_lowercase()).collect();
+    let mut tags: Vec<&str> = skipped.iter().map(String::as_str).collect();
+    tags.extend(INVISIBLE);
+    let converter = HtmlToMarkdown::builder()
+        .options(options)
+        .skip_tags(tags)
+        .build();
+    converter.convert(html).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::InvalidData {
+            Error::TooDeep { limit: MAX_DEPTH }
+        } else {
+            error.into()
+        }
+    })
+}
