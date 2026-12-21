@@ -1,122 +1,39 @@
 # Known quirks
 
-mkconvert maps one set of options onto many libraries, but the libraries still differ.
-This page lists the differences and upstream limitations that mkconvert does not (or cannot)
-smooth over, per backend. Versions are the ones mkconvert 3.0 was tested with.
+What still differs between the engines, although the options are the same.
 
-`mkconvert compare doc.md --gfm` shows the HTML differences between all installed parsers for
-your own documents.
+## HTML
 
-## Parsers (Markdown → HTML)
+| | comrak | pulldown-cmark |
+|---|---|---|
+| Alerts | `<div class="markdown-alert markdown-alert-note">` with a title | `<blockquote class="markdown-alert-note">` without one |
+| Alert with a title (`> [!NOTE] Title`) | an alert with that title | a block quote that starts with `[!NOTE] Title` |
+| `![[pic.png]]` (`wikilinks`) | a link | an image |
+| Table alignment | `align="right"` | `style="text-align: right"` |
+| Math | `<span data-math-style="inline">` | `<span class="math math-inline">` |
+| Footnotes | a section at the end, with links back | where they are defined, no links back |
+| `a^2^` (`superscript`) | `a<sup>2</sup>` | stays as it is: it needs a space or punctuation before the `^` |
 
-### comrak (0.0.16)
+## Events
 
-- Not supported: `heading_attributes`.
-- `wikilinks`: `[[Some Page]]` links to `Some%20Page`; `[[target|title]]` works.
-- Blocking: comrak holds the GIL while rendering, so `convert_many` only runs it in parallel
-  on a free-threaded Python.
+- Spans of block elements include the line end with pulldown-cmark, not with comrak.
+- comrak gives footnote definitions at the end and leaves out the unused ones.
 
-### pyromark (0.10.9, pulldown-cmark)
+## HTML → Markdown
 
-- Not supported: `autolinks`, `hard_breaks`, `raw_html=False`, `mark`. No native heading ids
-  (mkconvert makes them; `slugify=None` is unsupported).
-- `superscript` / `subscript` follow emphasis rules: `a ^b^` works, intraword `x^2^` or `H~2~O`
-  stays literal (comrak, mistune, markdown-it-py and Python-Markdown render those).
-- Alerts render as `<blockquote class="markdown-alert-note">` without a title paragraph.
-- Footnote references link to `#1` instead of a `fn`-prefixed id.
+- Task list checkboxes are dropped by both converters.
+- htmd drops strikethrough and table alignment.
+- htmd refuses HTML that is nested more than 512 levels deep. mdream converts it, but drops text
+  below about 500 levels.
+- htmd's parser gets slow on deeply nested HTML: 1 MB of nothing but nested `<div>` took over a
+  minute. Limit the size of untrusted input, or use mdream.
 
-### mordant (0.11.0)
+## Formatting
 
-- Not supported: `alerts`, `smart_punctuation` (see below), `superscript`, `subscript`,
-  `mark`, `wikilinks`.
-- No `iter_events`: leaf nodes of its tree report empty text.
-- `smart_punctuation` is left out because `ParseOptions(smart=True)` leaves `"quoted"` as `&quot;quoted&quot;`.
-- Its own heading ids (`slugify=None`) are off: `# 1. Intro` becomes `-intro`, link targets
-  end up in the id (`[link](x)` → `linkx`). The default GitHub ids don't have this problem.
-- Type stubs miss some members (mkconvert works around them).
+- Display math on lines of its own is written on one line: `$$ y = 2 $$`.
+- `<!-- end list -->` is put between a list and a following list or indented code block.
 
-### cmarkgfm (2025.10.22)
+## Front matter
 
-- Not supported: `alerts`, `math`, `definition_lists`, `superscript`, `subscript`, `mark`,
-  `heading_attributes`, `wikilinks`, `heading_ids` with `slugify=None`.
-- No wheels for Python 3.15 yet: it builds from the sdist (needs a C compiler).
-- cmark-gfm keeps global state while rendering: mkconvert serializes calls with a lock, so
-  threads never run it in parallel.
-
-### mistune (3.4)
-
-- Not fully CommonMark compliant.
-- `autolinks` links bare `https://` URLs only, not `www.` ones.
-- Not supported: `alerts`, `smart_punctuation`, `heading_attributes`, `wikilinks`.
-- Math renders as `\(x\)` inside `<span class="math">` (for MathJax).
-
-### markdown-it-py (4.3 + mdit-py-plugins 0.7)
-
-- Strikethrough renders as `<s>`, not `<del>`.
-- Footnote references show as `[1]`; footnote definitions come at the end of the document,
-  also in `iter_events` (pyromark reports them where they are written).
-- Not supported: `mark`, `heading_attributes`, `wikilinks`.
-- `iter_events_with_spans`: only block elements have spans; inline events get `None`.
-- `heading_levels` only applies to its own heading ids (`slugify=None`).
-
-### marko (2.2.6)
-
-- Not supported: `math`, `definition_lists`, `smart_punctuation`, `superscript`,
-  `subscript`, `mark`, `heading_attributes`, `wikilinks`.
-- Its own heading ids slug the escaped HTML and change when `python-slugify` is installed;
-  mkconvert's ids (the default) are not affected.
-
-### markdown2 (2.5.6)
-
-- Not CommonMark compliant, and by far the slowest parser (about 1000x slower than pyromark).
-- `wikilinks`: `[[Some Page]]` links to `/Some_Page/`; `[[target|title]]` is not supported.
-- Not supported: `autolinks`, `math`, `definition_lists`, `superscript`, `subscript`, `mark`,
-  `heading_attributes`.
-
-### Python-Markdown (3.11 + pymdown-extensions 13.1)
-
-- Not CommonMark compliant: a raw HTML block such as `<details>` keeps the Markdown inside it
-  unrendered.
-- `alerts` render as admonitions (`<div class="admonition note">`, via `pymdownx.quotes`).
-- `wikilinks`: `[[Some Page]]` links to `/Some_Page/`; `[[target|title]]` is not supported.
-- Its `[TOC]` links follow mkconvert's heading ids (they are rewritten along with the ids).
-
-## Heading ids
-
-- By default (`slugify=github_slug`) every parser gets the same ids from the visible heading
-  text; footnote references, link targets and markup are left out.
-- `slugify=None` gives each parser's own scheme, which differs: Python-Markdown and markdown2
-  transliterate accents, Python-Markdown appends `_1` and markdown2 `-2` for repeats, mistune
-  and Python-Markdown drop runs of punctuation (`c-c` instead of `c--c`).
-
-## Formatters (Markdown → Markdown)
-
-### comrak
-
-- Puts `<!-- end list -->` between a list and a block right after it.
-- Writes footnote definitions as `[^1]:` with the text indented on the next line.
-- Normalizes `__strong__` / `_em_` to `**strong**` / `*em*`.
-
-### mdformat (1.0)
-
-- `definition_lists` (mdformat-deflist) escapes a `~` at the start of a paragraph, its
-  definition marker: `~~strike~~` becomes `\~~strike~~`.
-- No `math`: no dollar-math plugin works with mdformat 1.x.
-- No `superscript`, `subscript`, `mark`, `wikilinks`.
-- Keeps `__strong__` as written; pads table columns to align them.
-
-## Converters (HTML → Markdown)
-
-- **htmd**: no `emphasis_marker="_"`; no wheels for Python 3.15 (builds with Rust); holds the
-  GIL.
-- **html-to-markdown**: its own defaults don't escape `*` and `_` in text; mkconvert turns
-  escaping on (as markdownify does) so the Markdown converts back to the same HTML. Without
-  `bullets=`, every list level uses `bullet_marker` (the library cycles `-*+` by default).
-- **markdownify**: no `code_block_style="indented"`, `code_fence`, `link_style="reference"`.
-
-## Sanitizing
-
-- `sanitize(html, preset="markdown")` keeps `id` attributes. Ids can shadow global
-  JavaScript names (DOM clobbering); for untrusted input set a `heading_id_prefix`.
-- Every `<input>` becomes a disabled checkbox under the `"markdown"` preset, so other form
-  fields in raw HTML are turned into checkboxes rather than removed.
+A document that starts with `---` and has another `---` line further down loses what is between
+them, because this is nearly always front matter. `front_matter=False` renders it.

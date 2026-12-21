@@ -1,0 +1,126 @@
+{
+ "mkconvert": "3.0.1",
+ "records": [
+  {
+   "engine": "htmd",
+   "case": "defaults",
+   "source": "<h1>Title</h1>",
+   "options": {},
+   "markdown": "# Title"
+  },
+  {
+   "engine": "htmd",
+   "case": "defaults",
+   "source": "<ul><li>a</li></ul>",
+   "options": {},
+   "markdown": "- a"
+  },
+  {
+   "engine": "htmd",
+   "case": "defaults",
+   "source": "<p><em>e</em></p>",
+   "options": {},
+   "markdown": "*e*"
+  },
+  {
+   "engine": "htmd",
+   "case": "defaults",
+   "source": "<pre><code>x = 1</code></pre>",
+   "options": {},
+   "markdown": "```\nx = 1\n```"
+  },
+  {
+   "engine": "htmd",
+   "case": "defaults",
+   "source": "<pre><code>x = 1</code></pre>",
+   "options": {},
+   "markdown": "```\nx = 1\n```"
+  },
+  {
+   "engine": "htmd",
+   "case": "defaults",
+   "source": "<p>a<br>b</p>",
+   "options": {},
+   "markdown": "a  \nb"
+  },
+  {
+   "engine": "htmd",
+   "case": "defaults",
+   "source": "<p><a href=\"https://x.org\">l</a></p>",
+   "options": {},
+   "markdown": "[l](https://x.org)"
+  },
+  {
+   "engine": "htmd",
+   "case": "defaults",
+   "source": "<p>keep</p><aside>drop</aside>",
+   "options": {},
+   "markdown": "keep\n\ndrop"
+  },
+  {
+   "engine": "htmd",
+   "case": "heading_style",
+   "source": "<h1>Title</h1>",
+   "options": {
+    "heading_style": "setext"
+   },
+   "markdown": "Title\n====="
+  },
+  {
+   "engine": "htmd",
+   "case": "bullet_marker",
+   "source": "<ul><li>a</li></ul>",
+   "options": {
+    "bullet_marker": "*"
+   },
+   "markdown": "* a"
+  },
+  {
+   "engine": "htmd",
+   "case": "code_block_style",
+   "source": "<pre><code>x = 1</code></pre>",
+   "options": {
+    "code_block_style": "indented"
+   },
+   "markdown": "    x = 1"
+  },
+  {
+   "engine": "htmd",
+   "case": "code_fence",
+   "source": "<pre><code>x = 1</code></pre>",
+   "options": {
+    "code_fence": "~~~"
+   },
+   "markdown": "~~~\nx = 1\n~~~"
+  },
+  {
+   "engine": "htmd",
+   "case": "line_break",
+   "source": "<p>a<br>b</p>",
+   "options": {
+    "line_break": "backslash"
+   },
+   "markdown": "a\\\nb"
+  },
+  {
+   "engine": "htmd",
+   "case": "link_style",
+   "source": "<p><a href=\"https://x.org\">l</a></p>",
+   "options": {
+    "link_style": "reference"
+   },
+   "markdown": "[l][1]\n\n[1]: https://x.org"
+  },
+  {
+   "engine": "htmd",
+   "case": "skip_tags",
+   "source": "<p>keep</p><aside>drop</aside>",
+   "options": {
+    "skip_tags": [
+     "aside"
+    ]
+   },
+   "markdown": "keep"
+  }
+ ]
+}

@@ -1,135 +1,72 @@
-# AGENTS.md
+# AGENTS.md (`mkconvert`)
 
 ## Overview
 
-`mkconvert` is one API over many Markdown -> HTML parsers (Rust: comrak, pyromark, mordant;
-C: cmarkgfm; Python: mistune, markdown-it-py, marko, markdown2, Python-Markdown) and three HTML -> Markdown converters (htmd, html-to-markdown, markdownify).
-A common, typed option model maps onto every backend; each backend adds its own keyword-only
-options. Every backend is an optional extra.
+`mkconvert` converts Markdown → HTML and HTML → Markdown with Rust engines behind common options:
+comrak and pulldown-cmark, mdream and htmd; plus parse events with source positions, formatting and
+sanitizing. A Rust crate, a CLI and a Python package. 3.x was a pure Python wrapper around many
+libraries; `PLAN.md` has the reasons and measurements behind 4.0.
 
-## Architecture
+The docs site (`docs/`, `zensical.toml`, published by `docs.yml` to <https://phil65.github.io/mkconvert/>)
+includes sections of the README (`<!-- --8<-- [start:name] -->` markers): edit the text there.
+Preview with `uvx zensical serve`.
 
-- `src/mkconvert/__init__.py`: public API re-exports. Must stay importable with **no extras
-  installed**: backends import their library inside `__init__`/`convert`.
-- `src/mkconvert/_core.py`: `Options` (frozen pydantic base; `changed()` = non-default fields),
-  `Backend[O]` ABC (`name`, `requires`, `extra`, `supported_options`, `is_available()`,
-  `unsupported()`, option check with `on_unsupported` = warn/raise/ignore, `convert_many()`
-  with `default_workers()` from `releases_gil` / `serialized` / `is_free_threaded()`), `Registry`, errors
-  (`MissingDependencyError`, `UnsupportedOptionError`, `UnsupportedOptionWarning`).
-- `src/mkconvert/parsers/base.py`: `MarkdownOptions` (defaults = plain CommonMark, raw HTML on)
-  and `MarkdownParser` (`convert()` strips front matter generically, then calls `_render()`;
-  `iter_events()` does the same for `_iter_events()` when `supports_iter = True`;
-  `iter_events_with_spans()` for `_iter_events_with_spans()` when `supports_spans = True`,
-  shifting the spans past the stripped front matter. `LineOffsets` / `ByteOffsets` turn line
-  ranges / UTF-8 byte offsets into character `Span`s).
-- `src/mkconvert/events.py`: frozen dataclass `Event` / `Tag` types (`Start`, `End`, `Text`,
-  `Code`, `CodeBlock`, etc.) yielded by `iter_events()`, and `Span` (character offsets).
-- `src/mkconvert/parsers/<backend>.py`: one `MarkdownParser` subclass per backend. It maps the
-  common options onto the library once in `__init__`; `supported_options` lists the common
-  options it can set to a non-default value. `parsers/__init__.py` holds the registry; its
-  order is the preference when no parser is named.
-- `src/mkconvert/converters/`: same pattern for HTML -> Markdown (`HtmlToMarkdownOptions`,
-  `HtmlToMarkdownConverter`, `htmd.py`, `html_to_markdown.py`, `markdownify.py`).
-- `src/mkconvert/formatters/__init__.py`: Markdown -> Markdown (`format_markdown`).
-  `MarkdownFormatter` takes `MarkdownOptions` (which syntax to recognize; render-only options
-  are dropped in `unsupported()`) and keeps front matter verbatim; `ComrakFormatter`
-  (`render_commonmark`), `MdformatFormatter` (mdformat + plugins).
-- `src/mkconvert/api.py`: `to_html`, `to_markdown`, `format_markdown`, `get_parser`,
-  `get_converter`, `get_formatter`, `get_*_class`, `list_*`, `register_*`.
-- `src/mkconvert/document.py`: `Document` (html, raw front matter, lazily: `metadata` via
-  PyYAML, `headings`, nested `toc`, `title`), `TocEntry`, `extract_headings`.
-  `MarkdownParser.render()` builds it; `convert()` is `render().html`.
-- `src/mkconvert/slugs.py`: `github_slug` (the default `MarkdownOptions.slugify`) and the
-  passes behind it: `assign_heading_ids` (rewrites `<hN>` ids in the HTML, plus every
-  `href="#old"` to a renamed id) and `assign_event_ids` (buffers each heading's events), both
-  with `heading_id_prefix`. Applied in `MarkdownParser.render` / `iter_events*`; while
-  `slugify` is set, `unsupported()` drops `heading_ids` / `heading_id_prefix`, so every parser
-  gets ids. `slugify=None` = the parser's native ids.
-- `src/mkconvert/cli.py` (+ `__main__.py`): argparse CLI, entry point `mkconvert`
-  (`[project.scripts]`): `html`, `markdown`, `format`, `events`, `compare`, `list`. Not
-  imported by `mkconvert/__init__.py`.
-- `src/mkconvert/utils.py`: `split_front_matter`, `extract_title` (stdlib `HTMLParser`),
-  `sanitize` (nh3; `preset="markdown"` adds `MARKDOWN_TAGS` / `MARKDOWN_ATTRIBUTES`, forces
-  every `<input>` to a disabled checkbox and filters `style` to `text-align`).
-- `benchmark/bench.py` + `benchmark/cases/*.txt`: parser speed comparison (not shipped).
-- `benchmark/bench_parsers.py`: speed + fidelity per Markdown dialect on a documentation
-  corpus (mknodes manual per flavour) and synthetic stress docs; results in `docs/parsers.md`.
+## Layout
 
-## Where to look
-
-| Task | Location |
-|------|----------|
-| Add a Markdown backend | new `src/mkconvert/parsers/<name>.py`, register in `parsers/__init__.py`, export in `__init__.py`, add an extra in `pyproject.toml`, README table |
-| Add a common option | field on `MarkdownOptions`, map it in every parser that can, add to their `supported_options`, add a case to `tests/test_parsers.py::CASES` |
-| HTML -> Markdown | `src/mkconvert/converters/` |
-| Markdown formatting | `src/mkconvert/formatters/__init__.py` |
-| Tests | `tests/` (`conftest.py` parametrizes over all registered backends, skipping missing ones) |
-| CI | `.github/workflows/build.yml`, `.github/workflows/documentation.yml` |
+- `crates/mkconvert/`: the library.
+  - `options`: `MarkdownOptions`, `HtmlToMarkdownOptions`, the engine enums, `unsupported()`.
+  - `parse/{comrak,pulldown}`: per engine `render` (HTML + headings) and `events`.
+  - `html/{mdream,htmd}`: HTML → Markdown; `html/headings`: headings of any HTML.
+  - `event` (event model, byte → character offsets), `slug` (GitHub ids), `format`, `sanitize`,
+    `front_matter`.
+  - Tests: `tests/golden.rs` (output of 3.x, with the intended differences), `tests/behavior.rs`
+    (what mkconvert promises on top of the engines), `tests/properties.rs` (events of any input).
+- `crates/mkconvert-cli/`: the `mkconvert` command, as a library (`main_from_args`) and a thin binary.
+- `crates/mkconvert-py/`: PyO3 bindings, PyPI `mkconvert`. abi3 wheels for CPython >= 3.14 plus
+  free-threaded ones. The options and events are Python dataclasses; Rust reads the options'
+  attributes (`src/options.rs`) and builds the events (`src/events.rs`).
+  `tests/test_spec.py` runs the CommonMark and GFM examples.
+- `scripts/bench.py`: speed, with pure Python parsers as references.
 
 ## Commands
 
 ```bash
-uv sync --all-extras                 # setup
-uv run pytest                        # tests
-uv run ruff check . && uv run ruff format --check .
-uv run ty check                      # type check (src only); warnings fail too
-uv run deptry src                    # undeclared / unused dependencies
-uv run mknodes build                 # docs (README is the index page)
-uvx duty lint                        # ruff fix + format + ty (tasks in duties.py)
-uv build
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test -p mkconvert -p mkconvert-cli
+PROPTEST_CASES=20000 cargo test --release -p mkconvert --test properties
+
+cd crates/mkconvert-py && uv sync && uv run pytest -q
+uv sync --reinstall-package mkconvert   # after Rust changes
+UV_PROJECT_ENVIRONMENT=.venv-ft uv sync -p 3.14t && UV_PROJECT_ENVIRONMENT=.venv-ft uv run -p 3.14t pytest -q
+uv sync --group bench && uvx ty check python ../../scripts --python .venv
+uvx ruff format crates/mkconvert-py scripts && uvx ruff check crates/mkconvert-py scripts   # from the root
+
+uvx --python 3.14 --from "zensical>=0.1.6,<0.2" zensical build --clean --strict
 ```
 
-CI (`build.yml`): one `lint` job (ruff, ty) and a `test` job (`pytest -n auto`) on Python 3.14,
-3.15 and 3.16 across Linux/macOS/Windows with `uv sync --all-extras --no-group docs`; 3.16 and the
-free-threaded 3.14t job are `continue-on-error`. Branch pushes run a reduced matrix, tags / PRs /
-the weekly run the full one. Pre-commit hooks run ruff/ty on commit and pytest on `pre-push`.
+## Adding an option
 
-## Conventions
+`options.rs` (field, default, `unsupported()`), the mapping in each engine, `_options.py` (with a
+docstring: it becomes the JSON schema description), `mkconvert-py/src/options.rs`, `docs/options.md`,
+and a case in `tests/test_markdown.py::CASES` or `tests/test_html.py::CASES` (they check that no
+option is missing).
 
-- No `from __future__ import annotations` (PEP 649; banned via ruff TID251); ruff line length 100, Google docstrings.
-- Optional libraries are imported inside methods, never at module level of anything imported by
-  `mkconvert/__init__.py`. Availability flags use `importlib.util.find_spec(...)`.
-- Tests for optional backends must skip (fixtures in `conftest.py` or `pytest.importorskip`).
-- Typing via ty; use targeted `# ty: ignore[rule]` only for stub-less compiled modules (htmd)
-  or stubs that miss members (markdownify).
+## Invariants
 
-## Pitfalls
+- **Both parsers give the same heading ids and the same events** for the same document, apart from
+  `docs/quirks.md`. Ids are set on the tree / event stream before rendering, never in the HTML.
+- **Options an engine lacks are reported by `unsupported()`**, not silently dropped.
+- **No recursion over documents**: use `traverse()` / `find()`. Untrusted input must not overflow the
+  stack, which aborts the whole process. htmd recurses itself, hence `MAX_DEPTH` in `html/htmd.rs`.
+- **The Python package has no dependencies**, and its options stay usable as pydantic submodels
+  through `__pydantic_config__` (`tests/test_options.py`).
+- comrak only renders attributes from the tree if raw HTML is allowed: headings go through
+  `HeadingFormatter`.
 
-User-facing backend differences live in `docs/quirks.md` (linked from the README): keep it in
-sync when a backend changes behaviour or an upgrade fixes a quirk.
+## Specs
 
-- Copier-managed project (`.copier-answers.yml`, template `copier-phil65`). Don't hand-edit
-  template-owned files/sections; add dependencies below the `# Only add below (Copier)` markers.
-  ruff/ty versions are pinned in the `lint` group by the template, don't bump them here.
-- markdown-it-pyrs was removed in 3.0 (unmaintained, no wheels after cp312, segfaults on 3.14+).
-- comrak >= 0.0.16 and pyromark >= 0.10.6 have wheels for 3.14 and 3.15 (incl. free-threaded).
-- markdown-it-py needs >= 4.1 (built-in task lists / alerts); autolinks, footnotes, heading
-  ids, math and definition lists come from mdit-py-plugins (>= 0.6 for `gfm_autolink`).
-- Python-Markdown `alerts` come from `pymdownx.quotes` callouts (pymdown-extensions >= 10.20),
-  rendered as admonitions; the events walk maps `div.admonition` to `Alert` only then. The
-  walk skips the `prettify` treeprocessor (it only adds layout newlines).
-- Native heading ids (`slugify=None`): mistune and marko are deduplicated by mkconvert
-  (`_add_heading_ids` hook, `_UniqueHeadingIdsMixin`): upstream repeats the slug.
-- `comrak>=0.0.15` is required: native heading ids are set via `header_id_prefix` (string
-  prefix, fed from `heading_id_prefix`).
-- pyromark cannot escape raw HTML, autolink or add heading ids natively.
-- `mordant` (0.11.0): ships `cp311-abi3` wheels (works on 3.14+). Revisit when upgraded:
-  - `supports_iter` is `False` because leaf `Node` objects (`Text`, `CodeSpan`, `HtmlBlock`,
-    `RawHtml`, `Math`) return `""` for `.text` (only container nodes populate `.text`).
-  - `smart_punctuation` is omitted because `ParseOptions(smart=True)` leaves `"quoted"` as
-    `&quot;quoted&quot;` instead of curly quotes.
-  - `mordant/__init__.pyi` omits `GfmFeature` enum members and `GfmOptions.none()`, so
-    `parsers/mordant.py` uses targeted `# ty: ignore[missing-attribute]`.
-- html-to-markdown (>= 4.0): the class is `HtmlToMarkdownRsConverter` (`HtmlToMarkdownConverter`
-  is the base class). `convert()` returns a `ConversionResult`; `extract_metadata` is turned
-  off since only `.content` is used. Its own defaults don't escape `*` / `_`; mkconvert turns
-  both on (as markdownify does) so the output round-trips.
-- mdformat: `mdformat-deflist` escapes a leading `~` (its definition marker), so `~~strike~~`
-  at the start of a paragraph gets `\~~` when `definition_lists` is on. No dollar-math plugin
-  works with mdformat 1.x, so `math` is unsupported. comrak's formatter puts
-  `<!-- end list -->` between a list and a following block.
-- `releases_gil` is measured, not documented upstream: pyromark, mordant and
-  html-to-markdown run in parallel threads on a GIL build; comrak, cmarkgfm and htmd don't.
-  `serialized` marks backends whose `convert` holds a lock (cmarkgfm, marko, markdown2,
-  python-markdown): `convert_many` stays sequential for them.
-- `schemez` is an intentionally kept (unused) dependency; deptry ignores it.
+| Spec | URL | Targets | Code | Update check |
+|---|---|---|---|---|
+| CommonMark | https://spec.commonmark.org/ | 0.31.2 | `crates/mkconvert-py/tests/data/commonmark-0.31.2.json` | https://spec.commonmark.org/changelog.txt |
+| GitHub Flavored Markdown | https://github.github.com/gfm/ | 0.29 (extensions, no tag filter) | `crates/mkconvert-py/tests/data/gfm-0.29.json` | same URL |

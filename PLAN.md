@@ -14,7 +14,8 @@ compiled in, so the machinery for optional backends (extras, availability checks
 **Tech stack:** Rust 2024 (MSRV 1.95), comrak 1.4, pulldown-cmark 0.13, mdream 2.3, htmd 0.8,
 ammonia 4.2, PyO3 0.30 (abi3-py314 plus free-threaded wheels), maturin, clap 4.
 
-Status: planned (2026-12-21), nothing built yet.
+Status (2026-12-21): tasks 1 to 11 are done on the branch `rust-core`; task 12 (mknodes, release) is open.
+Where the result differs from the plan, the plan is corrected below.
 
 ## Why
 
@@ -72,7 +73,8 @@ Known gaps: htmd drops `<del>`, table alignment and task list checkboxes; mdream
 5. Python options become frozen, keyword-only stdlib dataclasses, so the package has no runtime
    dependencies: pydantic and `schemez` go (owner, 2026-12-21). They must keep working as pydantic
    submodels (owner), see "Options as pydantic submodels".
-6. `slugify` is `"github"` or `None` (the engine's own ids), no Python callback.
+6. `slugify` is gone: heading ids are always GitHub's. The engines' own ids added nothing but
+   differences. `emphasis_marker` is gone, too: neither converter supports it.
 7. Python and CLI first. Node bindings only when something needs them.
 
 ### Options as pydantic submodels
@@ -128,11 +130,11 @@ Core interface (names are fixed here, so tasks can be built independently):
 pub enum MarkdownEngine { Comrak, PulldownCmark }
 pub enum HtmlEngine { Mdream, Htmd }
 
-pub fn render(text: &str, engine: MarkdownEngine, options: &MarkdownOptions) -> Result<Document>;
-pub fn events(text: &str, engine: MarkdownEngine, options: &MarkdownOptions) -> Result<Vec<(Event, Span)>>;
+pub fn render(text: &str, engine: MarkdownEngine, options: &MarkdownOptions) -> Document;
+pub fn events(text: &str, engine: MarkdownEngine, options: &MarkdownOptions) -> Vec<(Event, Span)>;
 pub fn to_markdown(html: &str, engine: HtmlEngine, options: &HtmlToMarkdownOptions) -> Result<String>;
-pub fn format_markdown(text: &str, options: &FormatOptions) -> Result<String>;
-pub fn sanitize(html: &str, preset: SanitizePreset) -> String;
+pub fn format_markdown(text: &str, options: &MarkdownOptions, format: FormatOptions) -> String;
+pub fn sanitize(html: &str, options: &SanitizeOptions) -> String;
 
 impl MarkdownEngine { pub fn unsupported(self, options: &MarkdownOptions) -> Vec<&'static str>; }
 impl HtmlEngine { pub fn unsupported(self, options: &HtmlToMarkdownOptions) -> Vec<&'static str>; }
@@ -148,36 +150,36 @@ stays as a function for foreign HTML.
 
 ### 1. Record what 3.x does
 
-- [ ] `scripts/record_golden.py`: for every case in `tests/test_parsers.py::CASES`,
+- [x] `scripts/record_golden.py`: for every case in `tests/test_parsers.py::CASES`,
       `test_events.py`, `test_spans.py`, `test_slugs.py` and `test_converters.py`, write input,
       options and output of comrak, pyromark and htmd to `tests/golden/*.json`.
-- [ ] Run it on 3.0.1 with `uv sync --all-extras`, commit script and files.
+- [x] Run it on 3.0.1 with `uv sync --all-extras`, commit script and files.
 
 Later tasks compare with these files. Each difference is either fixed or listed, with its reason,
 in `docs/migration-4.md` (comrak 0.54 → 1.4 will cause some).
 
 ### 2. Workspace, options, errors
 
-- [ ] Copy `Cargo.toml` (workspace, profiles, lints), `ci.yml` and `release_*.yml` from jsonlscan, without the Node parts.
-- [ ] Failing tests in `options.rs`: `gfm()` sets exactly tables, strikethrough, autolinks, task
+- [x] Copy `Cargo.toml` (workspace, profiles, lints), `ci.yml` and `release_*.yml` from jsonlscan, without the Node parts.
+- [x] Failing tests in `options.rs`: `gfm()` sets exactly tables, strikethrough, autolinks, task
       lists; `PulldownCmark.unsupported(&gfm())` is `["autolinks"]`; `Comrak.unsupported` is empty
       with every option set; `Htmd` rejects `emphasis_marker: Underscore`.
-- [ ] Port the option structs one to one from `parsers/base.py` and `converters/base.py`, with their docs.
-- [ ] mdream's supported set: check each of our eight options against `mdream::types` and write a
+- [x] Port the option structs one to one from `parsers/base.py` and `converters/base.py`, with their docs.
+- [x] mdream's supported set: check each of our eight options against `mdream::types` and write a
       test per supported one.
-- [ ] `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` pass; commit.
+- [x] `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` pass; commit.
 
 ### 3. Front matter and slugs
 
-- [ ] Port `split_front_matter` and its tests.
-- [ ] Port `github_slug` / `SlugRegistry`, tests from `tests/test_slugs.py`. Use the character class
+- [x] Port `split_front_matter` and its tests.
+- [x] Port `github_slug` / `SlugRegistry`, tests from `tests/test_slugs.py`. Use the character class
       `[^\p{L}\p{M}\p{N}\p{Pc}\- ]`: Python's `\w` drops combining marks. Test: `हिन्दी` keeps its vowel signs.
 
 ### 4. comrak: HTML
 
-- [ ] Failing tests from the golden files, plus: ids with `raw_html: false`; `# A {#own .x}`; repeats
+- [x] Failing tests from the golden files, plus: ids with `raw_html: false`; `# A {#own .x}`; repeats
       get `-1`; headings in quotes and footnotes; `heading_id_prefix`.
-- [ ] Set ids in the tree, then render with a custom formatter. Not with `render.attributes`: comrak
+- [x] Set ids in the tree, then render with a custom formatter. Not with `render.attributes`: comrak
       ignores it unless raw HTML is allowed. Checked with comrak 1.4.0 (feature `attributes`):
 
 ```rust
@@ -213,70 +215,69 @@ attrs.id.get_or_insert(registry.slug(&text));
 ```
 
       (`Attributes` is `#[non_exhaustive]`: start from `default()`.)
-- [ ] `slugify: None` uses comrak's `header_id_prefix` instead.
 
 ### 5. comrak: events with spans (new, 3.x had none)
 
-- [ ] Walk the tree and emit `Start` / `End` / leaf events. Differences to our event model:
+- [x] Walk the tree and emit `Start` / `End` / leaf events. Differences to our event model:
   - tight lists: no `Paragraph` events inside the items (as the other parsers do);
   - `TaskItem` → `ListItem` + `TaskListMarker`; `Table` → add `TableHead` / `TableBody`;
   - `Math` and `MathBlock` → `Math { display }`; text in `Escaped` nodes joins its neighbours;
   - cells comrak fills in for short rows have an empty source range.
-- [ ] Spans: set `parse.sourcepos_chars = true`; positions are 1-based lines and columns, the end is
+- [x] Spans: set `parse.sourcepos_chars = true`; positions are 1-based lines and columns, the end is
       inclusive. Convert with a table of line starts. Property test: for ASCII and non-ASCII input,
       every span is inside the text, children lie inside their parent, and the source of a `Code`
       event contains its text.
-- [ ] The event tests of `test_events.py` pass for comrak and pulldown-cmark with the same expected events.
+- [x] The event tests of `test_events.py` pass for comrak and pulldown-cmark with the same expected events.
 
 ### 6. pulldown-cmark
 
-- [ ] HTML: map options to `Options::ENABLE_*`; set ids by buffering a heading's events and replacing
+- [x] HTML: map options to `Options::ENABLE_*`; set ids by buffering a heading's events and replacing
       `Tag::Heading { id, .. }`; escape raw HTML events when `raw_html` is off.
-- [ ] Events: port `parsers/pyromark.py`; `into_offset_iter()` gives byte ranges, `ByteOffsets` turns
+- [x] Events: port `parsers/pyromark.py`; `into_offset_iter()` gives byte ranges, `ByteOffsets` turns
       them into character offsets once per document.
 
 ### 7. HTML → Markdown
 
-- [ ] mdream: defaults without clean-up plugins (mkconvert converts, it doesn't extract articles).
-- [ ] htmd: always set `NestingDepthLimit::Error(512)` and turn the error into `Error::TooDeep`. htmd
+- [x] mdream: defaults without clean-up plugins (mkconvert converts, it doesn't extract articles).
+- [x] htmd: always set `NestingDepthLimit::Error(512)` and turn the error into `Error::TooDeep`. htmd
       recurses, and without the limit a few thousand nested elements abort the process. Test 300
       levels (works) and 5000 (error) for `<div>`, `<ul><li>`, `<blockquote>`, `<table>`; model: docler-rs
       `html_nested_too_deeply_is_an_error_not_a_crash`. The same input must not crash mdream or lose its text.
-- [ ] htmd's parser is quadratic in the depth (100 KB of nested `<div>`: 0.9 s, 1 MB: 105 s). Write that
+- [x] htmd's parser is quadratic in the depth (100 KB of nested `<div>`: 0.9 s, 1 MB: 105 s). Write that
       into the docs next to "untrusted input".
 
 ### 8. Format and sanitize
 
-- [ ] `format_markdown` with comrak's `format_commonmark` (`wrap` = `render.width`), front matter
+- [x] `format_markdown` with comrak's `format_commonmark` (`wrap` = `render.width`), front matter
       kept as is. Property test: formatting twice changes nothing, and the HTML stays the same.
-- [ ] `sanitize` with ammonia; port the preset from `utils.py` (tags, attributes, every `<input>` a
+- [x] `sanitize` with ammonia; port the preset from `utils.py` (tags, attributes, every `<input>` a
       disabled checkbox, `style` only `text-align`) and its tests.
 
 ### 9. Python package
 
-- [ ] `crates/mkconvert-py` as in jsonlscan; all work in `py.detach`, `gil_used = false`.
-- [ ] Python side: option dataclasses, `Document` (lazy `metadata` through PyYAML), event
+- [x] `crates/mkconvert-py` as in jsonlscan; all work in `py.detach`, `gil_used = false`.
+- [x] Python side: option dataclasses, `Document` (lazy `metadata` through PyYAML), event
       dataclasses. Rust returns compact tuples, Python builds the events.
-- [ ] `tests/test_pydantic.py` (pydantic is a dev dependency): every option class as a field of a
+- [x] `tests/test_pydantic.py` (pydantic is a dev dependency): every option class as a field of a
       `BaseModel`: dict and JSON round trip, unknown and wrong values rejected, a description for
       every field in the schema. A second test imports mkconvert and checks that pydantic isn't loaded.
-- [ ] A wrong type in a directly built options object raises `TypeError` naming the option.
-- [ ] `render_many` / `to_markdown_many` run in Rust on rayon and replace `convert_many`.
-- [ ] Port the pytest suite. `tests/test_spec.py`: all 652 CommonMark examples pass on both parsers, all 21 GFM
+- [x] A wrong type in a directly built options object raises `TypeError` naming the option.
+- [x] `render_many` / `to_markdown_many` run in Rust on rayon and replace `convert_many`.
+- [x] Port the pytest suite. `tests/test_spec.py`: all 652 CommonMark examples pass on both parsers, all 21 GFM
       ones on comrak and 9 on pulldown-cmark; the round trip stays at or above mdream 533 and htmd
       547 exact. Compare through CommonMark's `normalize.py`.
 
 ### 10. CLI
 
-- [ ] `html`, `markdown`, `format`, `events`, `compare`, `list` with today's flags; `main_from_args` is
+- [x] `html`, `markdown`, `format`, `events`, `compare`, `list` with today's flags; `main_from_args` is
       shared with the Python console script. Port `tests/test_cli.py`.
 
 ### 11. Switch over
 
-- [ ] Delete `src/mkconvert`, the old `pyproject.toml`, the copier files and old workflows.
-- [ ] Docs as in jsonlscan (`zensical.toml`, `docs/`): new `parsers.md`, `quirks.md`, `migration-4.md`; AGENTS.md, README.
-- [ ] `benchmark/bench_parsers.py` compares the engines with Python-Markdown and markdown-it-py as references.
-- [ ] Gemini review over the whole branch (parsers, public API).
+- [x] Delete `src/mkconvert`, the old `pyproject.toml`, the copier files and old workflows.
+- [x] Docs as in jsonlscan (`zensical.toml`, `docs/`): new `parsers.md`, `quirks.md`, `migration-4.md`; AGENTS.md, README.
+- [x] `benchmark/bench_parsers.py` compares the engines with Python-Markdown and markdown-it-py as references.
+- [x] Gemini review over the whole branch (parsers, public API).
 
 ### 12. mknodes, then release
 
