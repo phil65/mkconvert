@@ -69,10 +69,38 @@ Known gaps: htmd drops `<del>`, table alignment and task list checkboxes; mdream
    `github_slug`, `Document`, the `events` dataclasses (nice with `match`), `on_unsupported`.
 4. Engine names: `"comrak"`, `"pulldown-cmark"` (was `pyromark`), `"mdream"`, `"htmd"`. Without a
    name, the first engine that supports every option that is set is used (comrak supports all).
-5. Python options become frozen, keyword-only dataclasses, so the package has no runtime
-   dependencies. **Open (owner):** this also drops `schemez`, which was kept on purpose so far.
+5. Python options become frozen, keyword-only stdlib dataclasses, so the package has no runtime
+   dependencies: pydantic and `schemez` go (owner, 2026-12-21). They must keep working as pydantic
+   submodels (owner), see "Options as pydantic submodels".
 6. `slugify` is `"github"` or `None` (the engine's own ids), no Python callback.
 7. Python and CLI first. Node bindings only when something needs them.
+
+### Options as pydantic submodels
+
+pydantic reads `__pydantic_config__` and `Annotated` metadata from stdlib dataclasses, so the options
+need no pydantic import. Checked with pydantic 2.14.4 on Python 3.14 and 3.15: nested validation from
+dicts and JSON, `extra="forbid"`, dumps, `exclude_defaults`, and a JSON schema with descriptions.
+
+```python
+@dataclass(frozen=True, kw_only=True, slots=True)
+class MarkdownOptions:
+    """Common Markdown -> HTML options."""
+
+    __pydantic_config__: ClassVar[dict[str, Any]] = {
+        "extra": "forbid",
+        "use_attribute_docstrings": True,  # docstrings -> JSON schema descriptions
+    }
+
+    tables: bool = False
+    """GFM pipe tables."""
+```
+
+- `model_copy(update=...)` becomes `dataclasses.replace`, `Options.model_validate` becomes
+  `TypeAdapter(Options).validate_python`.
+- Limits (`wrap >= 1`) are checked in `__post_init__`, which pydantic runs too. `Annotated` is for metadata
+  that should also reach the JSON schema; `annotated_types.Ge(1)` would be a dependency.
+- Not covered: a dataclass built directly doesn't check types, and pydantic accepts such an instance
+  as it is. The Rust side has to raise `TypeError` for `MarkdownOptions(tables="yes")` when it reads it.
 
 ## Layout
 
@@ -229,6 +257,10 @@ attrs.id.get_or_insert(registry.slug(&text));
 - [ ] `crates/mkconvert-py` as in jsonlscan; all work in `py.detach`, `gil_used = false`.
 - [ ] Python side: option dataclasses, `Document` (lazy `metadata` through PyYAML), event
       dataclasses. Rust returns compact tuples, Python builds the events.
+- [ ] `tests/test_pydantic.py` (pydantic is a dev dependency): every option class as a field of a
+      `BaseModel`: dict and JSON round trip, unknown and wrong values rejected, a description for
+      every field in the schema. A second test imports mkconvert and checks that pydantic isn't loaded.
+- [ ] A wrong type in a directly built options object raises `TypeError` naming the option.
 - [ ] `render_many` / `to_markdown_many` run in Rust on rayon and replace `convert_many`.
 - [ ] Port the pytest suite. `tests/test_spec.py`: all 652 CommonMark examples pass on both parsers, all 21 GFM
       ones on comrak and 9 on pulldown-cmark; the round trip stays at or above mdream 533 and htmd
