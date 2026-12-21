@@ -14,8 +14,8 @@ compiled in, so the machinery for optional backends (extras, availability checks
 **Tech stack:** Rust 2024 (MSRV 1.95), comrak 1.4, pulldown-cmark 0.13, mdream 2.3, htmd 0.8,
 ammonia 4.2, PyO3 0.30 (abi3-py314 plus free-threaded wheels), maturin, clap 4.
 
-Status (2026-12-21): tasks 1 to 11 are done on the branch `rust-core`; task 12 (mknodes, release) is open.
-Where the result differs from the plan, the plan is corrected below.
+Status: done, released as 4.0.0 on 2026-12-21. Kept for the reasons and the measurements; "Later" at
+the end is open.
 
 ## Why
 
@@ -283,10 +283,10 @@ attrs.id.get_or_insert(registry.slug(&text));
 
 mknodes has `mkconvert[comrak]>=2.2.0` without a cap, so a 4.0 release reaches it at once.
 
-- [ ] mknodes branch, tested against the unreleased wheel: `rendering/html.py::comrak` calls
+- [x] mknodes branch, tested against the unreleased wheel: `rendering/html.py::comrak` calls
       `mkconvert.to_html(...)`, the availability check and its test go, the extra becomes `mkconvert>=4`.
-- [ ] **Owner action:** add the release workflows as Trusted Publishers on PyPI (`mkconvert`) and crates.io.
-- [ ] Manual wheel run on all platforms, release 4.0.0, merge mknodes, release mknodes.
+- [x] **Owner action:** add the release workflows as Trusted Publishers on PyPI (`mkconvert`) and crates.io.
+- [x] Manual wheel run on all platforms, release 4.0.0, merge mknodes, release mknodes.
 
 ### Later
 
