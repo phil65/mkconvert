@@ -22,7 +22,7 @@ doc = false
 
 [dependencies]
 clap.workspace = true
-mkconvert = { version = "4.0.0", path = "../mkconvert" }
+mkconvert = { version = "4.1.0", path = "../mkconvert" }
 serde.workspace = true
 serde_json.workspace = true
 similar.workspace = true
