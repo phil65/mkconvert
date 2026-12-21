@@ -2,20 +2,7 @@
 
 use comrak::options::ListStyleType;
 
-use crate::options::named_enum;
-use crate::{MarkdownOptions, parse, split_front_matter};
-
-named_enum! {
-    /// Marker of unordered list items.
-    ListMarker {
-        /// `-`
-        Dash = "-",
-        /// `*`
-        Star = "*",
-        /// `+`
-        Plus = "+",
-    }
-}
+use crate::{ListMarker, MarkdownOptions, parse, split_front_matter};
 
 /// How [`format_markdown`] writes Markdown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

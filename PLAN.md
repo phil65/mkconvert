@@ -290,7 +290,7 @@ mknodes has `mkconvert[comrak]>=2.2.0` without a cap, so a 4.0 release reaches i
 
 ### Later
 
-- docler-rs: use the `mkconvert` crate for HTML → Markdown instead of its own htmd setup.
+- Done in 4.1.0: docler-rs uses the `mkconvert` crate for HTML → Markdown (`convert_page`, only the `html` feature).
 - rushdown as a third parser if we want Material syntax (tabs, `!!!` admonitions) without Python-Markdown.
 - Streaming HTML → Markdown (mdream has it).
 - Look at ferromark / ox-content again once their API is stable.

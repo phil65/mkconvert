@@ -1,0 +1,99 @@
+//! Markdown and metadata of a whole HTML page.
+
+use htmd::HtmlToMarkdown;
+use htmd::node::{Node, Tree};
+
+use super::{headings::text, one_line_end};
+use crate::{HtmlEngine, HtmlToMarkdownOptions, Result};
+
+/// An HTML page as Markdown, with what its `<head>` says about it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct HtmlPage {
+    /// The same as [`to_markdown`](crate::to_markdown) returns.
+    pub markdown: String,
+    /// The text of the first `<title>` that isn't blank; those of SVG images don't count.
+    pub title: Option<String>,
+    /// Name and content of every `<meta name="..." content="...">` in document order. Names are
+    /// lowercase; blank ones are left out.
+    pub meta: Vec<(String, String)>,
+}
+
+impl HtmlPage {
+    /// The first `<meta>` content with this name in any case, e.g. `author` or `description`.
+    #[must_use]
+    pub fn meta(&self, name: &str) -> Option<&str> {
+        let name = name.to_lowercase();
+        let (_, content) = self.meta.iter().find(|(n, _)| *n == name)?;
+        Some(content)
+    }
+
+    fn new(markdown: String, tree: &Tree) -> Self {
+        let mut page = Self {
+            markdown: one_line_end(markdown),
+            ..Self::default()
+        };
+        // `find` visits every node in document order, without the inert content of `<template>`.
+        tree.root().find(|node| {
+            match node.tag_name() {
+                Some("title") if page.title.is_none() && !in_svg(node) => {
+                    page.title = Some(text(node)).filter(|title| !title.is_empty());
+                }
+                Some("meta") => {
+                    let attr = |name| node.attr(name).map(|value| collapse(value.as_ref()));
+                    if let (Some(name), Some(content)) = (attr("name"), attr("content"))
+                        && !name.is_empty()
+                        && !content.is_empty()
+                    {
+                        page.meta.push((name.to_lowercase(), content));
+                    }
+                }
+                _ => {}
+            }
+            false
+        });
+        page
+    }
+}
+
+fn in_svg(node: &Node<'_>) -> bool {
+    std::iter::successors(node.parent(), Node::parent).any(|n| n.tag_name() == Some("svg"))
+}
+
+fn collapse(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Convert an HTML page to Markdown and read its title and `<meta>` elements.
+///
+/// They are read from an HTML5 parser's tree, the same for both engines. htmd makes the Markdown from
+/// that tree, too; mdream has its own parser, so that the page is parsed twice.
+///
+/// ```
+/// use mkconvert::{HtmlEngine, HtmlToMarkdownOptions, convert_page};
+///
+/// let html = "<title>Report</title><meta name=author content=Ada><h1>Hi</h1>";
+/// let page = convert_page(html, HtmlEngine::Htmd, &HtmlToMarkdownOptions::default())?;
+/// assert_eq!(page.markdown, "# Hi\n");
+/// assert_eq!(page.title.as_deref(), Some("Report"));
+/// assert_eq!(page.meta("author"), Some("Ada"));
+/// # Ok::<(), mkconvert::Error>(())
+/// ```
+///
+/// # Errors
+///
+/// The same as [`to_markdown`](crate::to_markdown).
+pub fn convert_page(
+    html: &str,
+    engine: HtmlEngine,
+    options: &HtmlToMarkdownOptions,
+) -> Result<HtmlPage> {
+    let (markdown, tree) = match engine {
+        HtmlEngine::Mdream => {
+            let tree = HtmlToMarkdown::new().html_to_tree(html)?;
+            (super::mdream::convert(html, options), tree)
+        }
+        HtmlEngine::Htmd => super::htmd::convert_with_tree(html, options)?,
+    };
+    Ok(HtmlPage::new(markdown, &tree))
+}

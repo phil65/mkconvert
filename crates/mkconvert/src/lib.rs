@@ -6,6 +6,9 @@
 //!   [htmd](https://docs.rs/htmd)
 //! - [`format_markdown`] normalizes Markdown, [`sanitize`] cleans HTML
 //!
+//! The features `markdown`, `html` and `sanitize` (all on by default) select these three parts with
+//! their engines. [`MarkdownOptions`] and [`HtmlToMarkdownOptions`] are always there.
+//!
 //! One option model covers all engines. What an engine cannot do is ignored; ask
 //! [`MarkdownEngine::unsupported`] / [`HtmlEngine::unsupported`] first.
 //!
@@ -22,26 +25,38 @@
 
 mod document;
 mod error;
+#[cfg(feature = "markdown")]
 mod event;
+#[cfg(feature = "markdown")]
 mod format;
 mod front_matter;
+#[cfg(feature = "html")]
 mod html;
 mod options;
+#[cfg(feature = "markdown")]
 mod parse;
+#[cfg(feature = "sanitize")]
 mod sanitize;
+#[cfg(feature = "markdown")]
 mod slug;
 
 pub use document::{Document, Heading};
 pub use error::{Error, Result};
+#[cfg(feature = "markdown")]
 pub use event::{Alignment, Event, Span, Tag};
-pub use format::{FormatOptions, ListMarker, format_markdown};
+#[cfg(feature = "markdown")]
+pub use format::{FormatOptions, format_markdown};
 pub use front_matter::split_front_matter;
-pub use html::{extract_headings, extract_title, to_markdown};
+#[cfg(feature = "html")]
+pub use html::{HtmlPage, convert_page, extract_headings, extract_title, to_markdown};
 pub use options::{
     CodeBlockStyle, CodeFence, ComrakOptions, HeadingStyle, HrStyle, HtmdOptions, HtmlEngine,
-    HtmlToMarkdownOptions, LineBreak, LinkReferenceStyle, LinkStyle, MarkdownEngine,
+    HtmlToMarkdownOptions, LineBreak, LinkReferenceStyle, LinkStyle, ListMarker, MarkdownEngine,
     MarkdownOptions, TranslationMode,
 };
+#[cfg(feature = "markdown")]
 pub use parse::{events, render};
+#[cfg(feature = "sanitize")]
 pub use sanitize::{SanitizeOptions, SanitizePreset, sanitize};
+#[cfg(feature = "markdown")]
 pub use slug::github_slug;

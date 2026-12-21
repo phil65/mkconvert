@@ -42,9 +42,10 @@ fn heading_level(node: &Node<'_>) -> Option<u8> {
     }
 }
 
-fn text(heading: &Node<'_>) -> String {
+/// The visible text in `element` with collapsed whitespace.
+pub(super) fn text(element: &Node<'_>) -> String {
     let mut text = String::new();
-    heading.find(|node| {
+    element.find(|node| {
         if let Some(part) = node.text() {
             text.push_str(part.as_ref());
         } else if node.tag_name() == Some("br") {

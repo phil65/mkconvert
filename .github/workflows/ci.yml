@@ -26,6 +26,11 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Clippy, each feature alone
+        run: |
+          for features in "" markdown html sanitize; do
+            cargo clippy -p mkconvert --no-default-features --features "$features" --all-targets --locked -- -D warnings
+          done
       - name: Ruff
         run: |
           uvx ruff@0.17.6 format --check crates/mkconvert-py scripts

@@ -313,3 +313,67 @@ fn alert_titles_are_in_the_events() {
     };
     assert_eq!(events[0], Event::Start(alert));
 }
+
+#[test]
+fn pages_have_markdown_title_and_meta() {
+    let html = "<!doctype html><html><head><meta charset=utf-8><title>
+                A &amp; <b>B</b>  &#x1F600; </title>
+                <META NAME=' Author ' CONTENT='Ada &quot;L&quot;  Lovelace'>
+                <meta name=author content=second><meta name=description content=' '>
+                <meta property='og:title' content=x><style>s{}</style></head>
+                <body><svg><title>icon</title></svg><nav>menu</nav><h1>Hi</h1>
+                <p>a <a href='/b?c=1&amp;d' title=t>link</a></p></body></html>";
+    for skip_tags in [vec![], vec!["nav".to_owned()], vec!["head".to_owned()]] {
+        let options = HtmlToMarkdownOptions {
+            skip_tags,
+            ..Default::default()
+        };
+        for engine in HtmlEngine::ALL {
+            let page = mkconvert::convert_page(html, *engine, &options).unwrap();
+            assert_eq!(
+                page.markdown,
+                to_markdown(html, *engine, &options).unwrap(),
+                "{engine}"
+            );
+            assert_eq!(
+                page.title.as_deref(),
+                Some("A & <b>B</b> \u{1F600}"),
+                "{engine}"
+            );
+            assert_eq!(page.meta("author"), Some("Ada \"L\" Lovelace"), "{engine}");
+            assert_eq!(page.meta.len(), 2, "{engine}: {:?}", page.meta);
+        }
+    }
+    // Not the page's own title, or none at all.
+    for html in [
+        "<svg><g><title>icon</title></g></svg>",
+        "<template><title>x</title><meta name=author content=x></template>",
+        "<!-- <title>x</title> -->",
+    ] {
+        for engine in HtmlEngine::ALL {
+            let html = format!("<body>{html}<TITLE>Late</TITLE><meta name=DC.Title content=x>");
+            let page = mkconvert::convert_page(&html, *engine, &Default::default()).unwrap();
+            assert_eq!(page.title.as_deref(), Some("Late"), "{engine}: {html}");
+            assert_eq!(
+                page.meta,
+                [("dc.title".into(), "x".into())],
+                "{engine}: {html}"
+            );
+            assert_eq!(page.meta("DC.Title"), Some("x"));
+        }
+    }
+    for engine in HtmlEngine::ALL {
+        let page = mkconvert::convert_page("<title> </title>", *engine, &Default::default());
+        assert_eq!(page.unwrap(), mkconvert::HtmlPage::default(), "{engine}");
+    }
+}
+
+#[test]
+fn deep_pages_are_converted_or_an_error() {
+    let deep = "<svg>".to_owned() + &"<g>".repeat(5_000) + &"<title>a</title>".repeat(100);
+    let options = HtmlToMarkdownOptions::default();
+    let page = mkconvert::convert_page(&deep, HtmlEngine::Mdream, &options).unwrap();
+    assert_eq!(page.title, None);
+    let error = mkconvert::convert_page(&deep, HtmlEngine::Htmd, &options).unwrap_err();
+    assert!(matches!(error, mkconvert::Error::TooDeep { limit: 512 }));
+}

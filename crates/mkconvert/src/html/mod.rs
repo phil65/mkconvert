@@ -3,8 +3,10 @@
 mod headings;
 mod htmd;
 mod mdream;
+mod page;
 
 pub use headings::{extract_headings, extract_title};
+pub use page::{HtmlPage, convert_page};
 
 use crate::{HtmlEngine, HtmlToMarkdownOptions, Result};
 
@@ -29,14 +31,17 @@ pub fn to_markdown(
     engine: HtmlEngine,
     options: &HtmlToMarkdownOptions,
 ) -> Result<String> {
-    let mut markdown = match engine {
+    Ok(one_line_end(match engine {
         HtmlEngine::Mdream => mdream::convert(html, options),
         HtmlEngine::Htmd => htmd::convert(html, options)?,
-    };
-    // One line end after the text, whatever the engine does.
+    }))
+}
+
+/// One line end after the text, whatever the engine does.
+fn one_line_end(mut markdown: String) -> String {
     markdown.truncate(markdown.trim_end_matches(['\n', '\r']).len());
     if !markdown.is_empty() {
         markdown.push('\n');
     }
-    Ok(markdown)
+    markdown
 }

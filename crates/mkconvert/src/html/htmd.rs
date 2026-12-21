@@ -1,6 +1,7 @@
 //! The htmd engine.
 
 use htmd::HtmlToMarkdown;
+use htmd::node::Tree;
 use htmd::options::{
     BrStyle, BulletListMarker, CodeBlockFence, CodeBlockStyle as HtmdCodeBlockStyle,
     HeadingStyle as HtmdHeadingStyle, HrStyle as HtmdHrStyle,
@@ -21,6 +22,17 @@ pub(super) const MAX_DEPTH: usize = 512;
 const INVISIBLE: [&str; 5] = ["head", "script", "style", "template", "noscript"];
 
 pub(super) fn convert(html: &str, o: &HtmlToMarkdownOptions) -> Result<String> {
+    converter(o).convert(html).map_err(error)
+}
+
+/// The Markdown and the tree it was made from.
+pub(super) fn convert_with_tree(html: &str, o: &HtmlToMarkdownOptions) -> Result<(String, Tree)> {
+    let converter = converter(o);
+    let tree = converter.html_to_tree(html)?;
+    Ok((converter.convert(&tree).map_err(error)?, tree))
+}
+
+fn converter(o: &HtmlToMarkdownOptions) -> HtmlToMarkdown {
     let options = Options {
         heading_style: match o.heading_style {
             HeadingStyle::Atx => HtmdHeadingStyle::Atx,
@@ -70,15 +82,16 @@ pub(super) fn convert(html: &str, o: &HtmlToMarkdownOptions) -> Result<String> {
     let skipped: Vec<String> = o.skip_tags.iter().map(|t| t.to_lowercase()).collect();
     let mut tags: Vec<&str> = skipped.iter().map(String::as_str).collect();
     tags.extend(INVISIBLE);
-    let converter = HtmlToMarkdown::builder()
+    HtmlToMarkdown::builder()
         .options(options)
         .skip_tags(tags)
-        .build();
-    converter.convert(html).map_err(|error| {
-        if error.kind() == std::io::ErrorKind::InvalidData {
-            Error::TooDeep { limit: MAX_DEPTH }
-        } else {
-            error.into()
-        }
-    })
+        .build()
+}
+
+fn error(error: std::io::Error) -> Error {
+    if error.kind() == std::io::ErrorKind::InvalidData {
+        Error::TooDeep { limit: MAX_DEPTH }
+    } else {
+        error.into()
+    }
 }

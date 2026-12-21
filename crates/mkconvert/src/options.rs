@@ -40,6 +40,7 @@ macro_rules! named_enum {
         }
     };
 }
+#[cfg(feature = "sanitize")]
 pub(crate) use named_enum;
 
 named_enum! {
@@ -282,6 +283,18 @@ named_enum! {
     }
 }
 
+named_enum! {
+    /// Marker of unordered list items.
+    ListMarker {
+        /// `-`
+        Dash = "-",
+        /// `*`
+        Star = "*",
+        /// `+`
+        Plus = "+",
+    }
+}
+
 /// Options for HTML → Markdown.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -289,7 +302,7 @@ pub struct HtmlToMarkdownOptions {
     /// `# Heading` or underlined headings.
     pub heading_style: HeadingStyle,
     /// Marker of unordered list items: `-` or `*`.
-    pub bullet_marker: crate::ListMarker,
+    pub bullet_marker: ListMarker,
     /// Fenced or indented code blocks.
     pub code_block_style: CodeBlockStyle,
     /// The fence of fenced code blocks.
@@ -308,7 +321,7 @@ impl Default for HtmlToMarkdownOptions {
     fn default() -> Self {
         Self {
             heading_style: HeadingStyle::Atx,
-            bullet_marker: crate::ListMarker::Dash,
+            bullet_marker: ListMarker::Dash,
             code_block_style: CodeBlockStyle::Fenced,
             code_fence: CodeFence::Backticks,
             line_break: LineBreak::Spaces,
@@ -372,9 +385,7 @@ impl HtmlEngine {
                 ("link_style", o.link_style != default.link_style),
                 ("htmd", o.htmd != default.htmd),
             ]),
-            Self::Htmd => {
-                set_names(&[("bullet_marker", o.bullet_marker == crate::ListMarker::Plus)])
-            }
+            Self::Htmd => set_names(&[("bullet_marker", o.bullet_marker == ListMarker::Plus)]),
         }
     }
 

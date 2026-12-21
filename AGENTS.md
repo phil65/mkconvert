@@ -16,7 +16,9 @@ Preview with `uvx zensical serve`.
 - `crates/mkconvert/`: the library.
   - `options`: `MarkdownOptions`, `HtmlToMarkdownOptions`, the engine enums, `unsupported()`.
   - `parse/{comrak,pulldown}`: per engine `render` (HTML + headings) and `events`.
-  - `html/{mdream,htmd}`: HTML → Markdown; `html/headings`: headings of any HTML.
+  - `html/{mdream,htmd}`: HTML → Markdown; `html/headings`: headings of any HTML; `html/page`:
+    Markdown, title and `<meta>` of a page (Rust only, used by docler-rs).
+  - Cargo features `markdown`, `html`, `sanitize` gate whole modules; `options` is always there.
   - `event` (event model, byte → character offsets), `slug` (GitHub ids), `format`, `sanitize`,
     `front_matter`.
   - Tests: `tests/golden.rs` (output of 3.x, with the intended differences), `tests/behavior.rs`
@@ -33,6 +35,7 @@ Preview with `uvx zensical serve`.
 ```bash
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo clippy -p mkconvert --no-default-features --features html --all-targets -- -D warnings   # also: markdown, sanitize
 cargo test -p mkconvert -p mkconvert-cli
 PROPTEST_CASES=20000 cargo test --release -p mkconvert --test properties
 
