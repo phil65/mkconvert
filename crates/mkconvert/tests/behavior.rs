@@ -377,3 +377,22 @@ fn deep_pages_are_converted_or_an_error() {
     let error = mkconvert::convert_page(&deep, HtmlEngine::Htmd, &options).unwrap_err();
     assert!(matches!(error, mkconvert::Error::TooDeep { limit: 512 }));
 }
+
+#[test]
+fn spans_are_inside_of_their_container() {
+    let options = MarkdownOptions {
+        definition_lists: true,
+        ..MarkdownOptions::gfm()
+    };
+    let events = mkconvert::events(
+        "*```\n: 1. |-|-|\n\t- a",
+        MarkdownEngine::PulldownCmark,
+        &options,
+    );
+    let end = |wanted: fn(&Tag) -> bool| {
+        let mut events = events.iter();
+        let found = events.find(|(event, _)| matches!(event, Event::Start(tag) if wanted(tag)));
+        found.unwrap().1.end
+    };
+    assert!(end(|t| matches!(t, Tag::ListItem)) <= end(|t| matches!(t, Tag::List { .. })));
+}

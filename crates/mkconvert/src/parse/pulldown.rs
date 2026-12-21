@@ -170,7 +170,11 @@ struct Converter {
 }
 
 impl Converter {
-    fn event(&mut self, event: Cmark<'_>, span: Span) {
+    fn event(&mut self, event: Cmark<'_>, mut span: Span) {
+        // Now and then an item ends one line end after its list.
+        if let Some((_, parent)) = self.stack.last() {
+            span.end = span.end.min(parent.end).max(span.start);
+        }
         let event = match event {
             Cmark::Text(text) => match &mut self.code {
                 Some((code, _)) => {

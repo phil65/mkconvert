@@ -6,3 +6,4 @@
 # everyone who runs the test benefits from these saved cases.
 cc 727104f40d3fff3f8f315023c5c53a8587479122c5e4bb5d67c8d297739a4a23 # shrinks to source = "- \n\n- [x] # "
 cc cd4d3d187b689101b73e35ee337e23871826cb00956f1ea590e5de1390761b93 # shrinks to source = "a|-|-|\n- [x] # \n  - "
+cc 2a249f2f1ae9f50fe093ac0e0b5b69f43b1d6c6a4837dd4082224674175b1df1 # shrinks to source = "*```\n: 1. |-|-|\n\t- a"
