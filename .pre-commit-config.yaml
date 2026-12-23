@@ -17,12 +17,12 @@ repos:
         pass_filenames: false
       - id: ruff-format
         name: ruff format
-        entry: uvx ruff@0.17.6 format --check
+        entry: uvx ruff@latest format --check
         language: system
         types_or: [python, pyi]
       - id: ruff
         name: ruff check
-        entry: uvx ruff@0.17.6 check
+        entry: uvx ruff@latest check
         language: system
         types_or: [python, pyi]
       - id: commit-message
