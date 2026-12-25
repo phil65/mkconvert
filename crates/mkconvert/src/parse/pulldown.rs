@@ -42,6 +42,14 @@ fn parse<'a>(text: &'a str, o: &MarkdownOptions) -> (Vec<Ranged<'a>>, Vec<Headin
         .map(|(event, range)| (adapt(event, o), range))
         .collect();
     let mut registry = SlugRegistry::new(&o.heading_id_prefix);
+    if o.heading_ids {
+        // First, so that no automatic id takes one of them.
+        for (event, _) in &events {
+            if let Cmark::Start(CmarkTag::Heading { id: Some(id), .. }) = event {
+                registry.explicit(id);
+            }
+        }
+    }
     let mut headings = Vec::new();
     let mut start = None;
     for index in 0..events.len() {
