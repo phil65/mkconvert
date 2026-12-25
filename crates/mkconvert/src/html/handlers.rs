@@ -3,7 +3,9 @@
 use htmd::Element;
 use htmd::element_handler::{HandlerResult, Handlers};
 use htmd::node::Node;
-use htmd::options::{CodeBlockFence, CodeBlockStyle, Options, TranslationMode as Mode};
+use htmd::options::{
+    CodeBlockFence, CodeBlockStyle, HeadingStyle, Options, TranslationMode as Mode,
+};
 
 /// A `<pre>` is a code block. htmd writes a fence only for `<pre><code>`, and what else is in the
 /// `<pre>` goes behind it: "```Copy" doesn't close a block. It also keeps markup of the code.
@@ -94,6 +96,25 @@ fn code_block(code: &str, language: Option<&str>, options: &Options) -> String {
         .unwrap_or_default();
     let fence = String::from(marker).repeat(3.max(longest + 1));
     format!("{fence}{}\n{code}\n{fence}", language.unwrap_or_default())
+}
+
+/// The heading `# a` ends with its line, so a line break in it is written as HTML.
+pub(super) fn line_break(handlers: &dyn Handlers, element: &Element<'_>) -> Option<HandlerResult> {
+    let setext = handlers.options().heading_style == HeadingStyle::Setex;
+    let one_line = ancestors(element.node).any(|node| match node.tag_name() {
+        Some("h1" | "h2") => !setext,
+        Some("h3" | "h4" | "h5" | "h6") => true,
+        _ => false,
+    });
+    if one_line {
+        Some("<br>".into())
+    } else {
+        handlers.fallback(element)
+    }
+}
+
+fn ancestors<'a>(node: &Node<'a>) -> impl Iterator<Item = Node<'a>> {
+    std::iter::successors(node.parent(), Node::parent)
 }
 
 /// Bold and italic text: Markdown doesn't see the end of `**a:**b` and the start of `a**(b)**`,

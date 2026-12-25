@@ -1,8 +1,8 @@
 //! What mkconvert promises on top of the engines.
 
 use mkconvert::{
-    CodeBlockStyle, Error, Event, FormatOptions, HtmlEngine, HtmlToMarkdownOptions, MarkdownEngine,
-    MarkdownOptions, Tag, events, format_markdown, render, to_markdown,
+    CodeBlockStyle, Error, Event, FormatOptions, HeadingStyle, HtmlEngine, HtmlToMarkdownOptions,
+    LineBreak, MarkdownEngine, MarkdownOptions, Tag, events, format_markdown, render, to_markdown,
 };
 
 fn html(source: &str, options: &MarkdownOptions) -> [String; 2] {
@@ -688,4 +688,20 @@ fn htmd_emphasis_can_be_read_next_to_letters() {
     ] {
         assert_eq!(htmd(html, &options), expected, "{html}");
     }
+}
+
+#[test]
+fn htmd_keeps_headings_on_one_line() {
+    let html = "<h1>Part 1<br>Title</h1><h3>a<br><b>b<br>c</b></h3><p>d<br>e</p>";
+    let mut options = HtmlToMarkdownOptions::default();
+    assert_eq!(
+        htmd(html, &options),
+        "# Part 1<br>Title\n\n### a<br>**b<br>c**\n\nd  \ne\n"
+    );
+    options.heading_style = HeadingStyle::Setext;
+    options.line_break = LineBreak::Backslash;
+    assert_eq!(
+        htmd(html, &options),
+        "Part 1\\\nTitle\n=============\n\n### a<br>**b<br>c**\n\nd\\\ne\n"
+    );
 }
