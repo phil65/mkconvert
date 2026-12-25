@@ -17,7 +17,8 @@ Preview with `uvx zensical serve`.
   - `options`: `MarkdownOptions`, `HtmlToMarkdownOptions`, the engine enums, `unsupported()`.
   - `parse/{comrak,pulldown}`: per engine `render` (HTML + headings) and `events`.
   - `html/{mdream,htmd}`: HTML → Markdown; `html/headings`: headings of any HTML; `html/page`:
-    Markdown, title and `<meta>` of a page (Rust only, used by docler-rs).
+    Markdown, title and `<meta>` of a page (Rust only, used by docler-rs); `html/handlers`: our own
+    htmd handlers.
   - Cargo features `markdown`, `html`, `sanitize` gate whole modules; `options` is always there.
   - `event` (event model, byte → character offsets), `slug` (GitHub ids), `format`, `sanitize`,
     `front_matter`.

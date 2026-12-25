@@ -3,7 +3,7 @@
 use htmd::HtmlToMarkdown;
 use htmd::node::{Node, Tree};
 
-use super::{headings::text, one_line_end};
+use super::{Underscores, headings::text, one_line_end};
 use crate::{HtmlEngine, HtmlToMarkdownOptions, Result};
 
 /// An HTML page as Markdown, with what its `<head>` says about it.
@@ -88,12 +88,19 @@ pub fn convert_page(
     engine: HtmlEngine,
     options: &HtmlToMarkdownOptions,
 ) -> Result<HtmlPage> {
+    let hidden = Underscores::hide(html, options);
     let (markdown, tree) = match engine {
         HtmlEngine::Mdream => {
-            let tree = HtmlToMarkdown::new().html_to_tree(html)?;
-            (super::mdream::convert(html, options), tree)
+            let tree = HtmlToMarkdown::new().html_to_tree(&hidden.html)?;
+            (super::mdream::convert(&hidden.html, options), tree)
         }
-        HtmlEngine::Htmd => super::htmd::convert_with_tree(html, options)?,
+        HtmlEngine::Htmd => super::htmd::convert_with_tree(&hidden.html, options)?,
     };
-    Ok(HtmlPage::new(markdown, &tree))
+    let mut page = HtmlPage::new(hidden.restore(markdown), &tree);
+    page.title = page.title.map(|title| hidden.restore(title));
+    for (name, content) in &mut page.meta {
+        *name = hidden.restore(std::mem::take(name));
+        *content = hidden.restore(std::mem::take(content));
+    }
+    Ok(page)
 }

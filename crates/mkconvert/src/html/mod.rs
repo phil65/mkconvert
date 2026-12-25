@@ -1,12 +1,16 @@
 //! HTML → Markdown, one module per engine, and reading headings from HTML.
 
+mod handlers;
 mod headings;
 mod htmd;
 mod mdream;
 mod page;
+mod underscores;
 
 pub use headings::{extract_headings, extract_title};
 pub use page::{HtmlPage, convert_page};
+
+use underscores::Underscores;
 
 use crate::{HtmlEngine, HtmlToMarkdownOptions, Result};
 
@@ -31,10 +35,12 @@ pub fn to_markdown(
     engine: HtmlEngine,
     options: &HtmlToMarkdownOptions,
 ) -> Result<String> {
-    Ok(one_line_end(match engine {
-        HtmlEngine::Mdream => mdream::convert(html, options),
-        HtmlEngine::Htmd => htmd::convert(html, options)?,
-    }))
+    let hidden = Underscores::hide(html, options);
+    let markdown = match engine {
+        HtmlEngine::Mdream => mdream::convert(&hidden.html, options),
+        HtmlEngine::Htmd => htmd::convert(&hidden.html, options)?,
+    };
+    Ok(one_line_end(hidden.restore(markdown)))
 }
 
 /// One line end after the text, whatever the engine does.
