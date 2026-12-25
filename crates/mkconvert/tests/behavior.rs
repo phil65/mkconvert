@@ -224,6 +224,9 @@ fn formatting_keeps_html_of_tasks() {
         "- [ ] <!-- owner: me --> Fix it\n",
         "- [x] <details><summary>x</summary>y</details>\n",
         "- [ ] <b>raw</b> <!-- c -->\n",
+        // The later lines would start a quote and a list without the indentation.
+        "- [ ] <a href=\"https://e.org\"\n      >docs</a> read\n",
+        "- [ ] <!-- notes:\n      - one\n      - two\n      --> Task\n",
     ] {
         let options = MarkdownOptions::gfm();
         assert_eq!(

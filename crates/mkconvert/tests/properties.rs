@@ -85,6 +85,36 @@ fn markdown() -> impl Strategy<Value = String> {
     prop::collection::vec(piece, 0..40).prop_map(|pieces| pieces.concat())
 }
 
+/// A list item, mostly a task, with a tag or comment over several lines.
+fn item_with_html() -> impl Strategy<Value = String> {
+    let start = prop::sample::select(vec![
+        "- [ ] ",
+        "1. [x] ",
+        "- ",
+        "- a\n  - [x] ",
+        "> - [ ] ",
+        "- [ ] a ",
+    ]);
+    let html = prop::sample::select(vec![
+        ("<a title=\"", "\">b</a>"),
+        ("<a title=\"", "\"\n>b</a>"),
+        ("<!-- a", "-->"),
+    ]);
+    // They would start a block if they weren't indented.
+    let line = prop::sample::select(vec![
+        "a", "- b", "+ b", "* b", "1. b", "2) b", "# b", "> b", "===", "---", "***", "___", "```",
+        "~~~", "| b |", "|-|", ": b", "[^1]: b", "[b]: c", "<div>", "<!-- b", "$$", "\\", "&amp;",
+    ]);
+    let lines = prop::collection::vec(line, 1..5);
+    let end = prop::sample::select(vec!["", " a", "\n- a", "\n\na"]);
+    (start, html, lines, end).prop_map(|(start, (open, close), lines, end)| {
+        let quote = if start.starts_with('>') { "> " } else { "" };
+        let break_line = format!("\n{quote}        ");
+        let html = format!("{open}\n{}\n{close}", lines.join("\n"));
+        format!("{start}{}{end}\n", html.replace('\n', &break_line))
+    })
+}
+
 fn check_events(source: &str, engine: MarkdownEngine) {
     let options = everything();
     let events = events(source, engine, &options);
@@ -167,6 +197,17 @@ proptest! {
         let format = FormatOptions { wrap, ..Default::default() };
         let once = format_markdown(&source, &everything(), format);
         assert_eq!(format_markdown(&once, &everything(), format), once);
+    }
+
+    #[test]
+    fn formatting_keeps_html_over_several_lines(source in item_with_html()) {
+        let html = |text: &str| {
+            render(text, MarkdownEngine::Comrak, &everything())
+                .html
+                .replace("<!-- end list -->\n", "")
+        };
+        let formatted = format_markdown(&source, &everything(), FormatOptions::default());
+        assert_eq!(html(&formatted), html(&source), "{formatted}");
     }
 
     #[test]

@@ -98,7 +98,7 @@ fn write(text: &str, options: &comrak::Options<'_>) -> String {
 fn keep_as_written<'a>(node: Node<'a>) {
     let raw = match &node.data().value {
         // comrak escapes it as if it started an HTML block, but the checkbox is before it.
-        NodeValue::HtmlInline(html) if starts_task(node) => html.clone(),
+        NodeValue::HtmlInline(html) if starts_task(node) => indent_blocks(html),
         // comrak joins the lines, which would make the rest of the formula part of the comment.
         // A heading has to stay on one line.
         NodeValue::Math(math)
@@ -143,10 +143,10 @@ fn comments_inside(tex: &str) -> bool {
     false
 }
 
-/// `tex` with the lines indented that would start a block, e.g. a list (`- b`).
-fn indent_blocks(tex: &str) -> String {
-    let mut indented = String::with_capacity(tex.len());
-    for (index, line) in tex.split_inclusive('\n').enumerate() {
+/// `text` with the lines indented that would start a block, e.g. a list (`- b`).
+fn indent_blocks(text: &str) -> String {
+    let mut indented = String::with_capacity(text.len());
+    for (index, line) in text.split_inclusive('\n').enumerate() {
         let starts_block =
             line.starts_with(|c: char| c.is_ascii_digit() || "#>-+*=_`~<|:[".contains(c));
         if index > 0 && starts_block {
