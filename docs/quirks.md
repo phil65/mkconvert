@@ -30,6 +30,7 @@ What still differs between the engines, although the options are the same.
 - `extract_headings` and `extract_title` read HTML up to where it is nested more than 512 levels deep.
 - The limit of 512 levels also applies to unclosed elements like `<b>` that a parser repeats in
   every paragraph. HTML with a tag that has more than 2000 attributes is treated the same.
+- htmd writes the innermost of more than 50 quotes and lists in each other without `> ` or a bullet.
 
 ## Sanitizing
 

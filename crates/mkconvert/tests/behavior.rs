@@ -688,3 +688,27 @@ fn text_stays_out_of_the_html() {
     );
     assert!(markdown.contains("[g](javascript:f)"), "{markdown}");
 }
+
+/// Each level writes its `> ` again in front of every line.
+#[test]
+fn deep_quotes_and_lists_stay_small() {
+    let options = HtmlToMarkdownOptions::default();
+    for (open, close) in [
+        ("<blockquote>", "</blockquote>"),
+        ("<ul><li>", "</li></ul>"),
+        ("<ol><li>", "</li></ol>"),
+    ] {
+        let nested = |depth: usize| {
+            let html = format!("{}a<p>b</p>{}", open.repeat(depth), close.repeat(depth));
+            htmd(&html, &options)
+        };
+        assert!(nested(200).len() < nested(50).len() * 2, "{open}");
+        assert!(nested(200).contains("a\n"), "{open}");
+        assert!(nested(200).ends_with("b\n"), "{open}");
+    }
+    let quotes = htmd(
+        &"<blockquote>".repeat(50).replace("quote>", "quote>a"),
+        &options,
+    );
+    assert!(quotes.contains(&format!("{}a\n", "> ".repeat(50))));
+}
