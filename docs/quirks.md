@@ -30,7 +30,8 @@ What still differs between the engines, although the options are the same.
 
 ## Formatting
 
-- Display math on lines of its own is written on one line: `$$ y = 2 $$`.
+- Display math on lines of its own is written on one line: `$$ y = 2 $$`. Math with a TeX comment
+  (`%`) keeps its lines.
 - `<!-- end list -->` is put between a list and a following list or indented code block.
 
 ## Front matter

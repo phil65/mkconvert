@@ -188,6 +188,51 @@ fn formatting_keeps_front_matter() {
     assert_eq!(format("\"quoted\" <b>x</b>\n"), "\"quoted\" <b>x</b>\n");
 }
 
+#[test]
+fn formatting_keeps_tex_comments_apart() {
+    let options = MarkdownOptions {
+        math: true,
+        ..Default::default()
+    };
+    for (source, expected) in [
+        ("$$\na = b % note\nc = d\n$$\n", None),
+        ("> - text $a % note\n>   b + c$ end\n", None),
+        // `\\` is a new row, the `%` after it a comment.
+        ("$$\na &= b \\\\% first\nc &= d\n$$\n", None),
+        // Would start a list without the indentation, which comrak doesn't keep.
+        ("$$a % note\n     - b$$\n", Some("$$a % note\n    - b$$\n")),
+        // No comment, or nothing after it.
+        ("$$\n10 \\% a\nb\n$$\n", Some("$$ 10 \\% a b $$\n")),
+        ("$$\na\nb % note$$\n", Some("$$ a b % note$$\n")),
+    ] {
+        let expected = expected.unwrap_or(source);
+        let format = |text| format_markdown(text, &options, FormatOptions::default());
+        assert_eq!(format(source), expected);
+        assert_eq!(format(expected), expected);
+    }
+    let wrap = FormatOptions {
+        wrap: Some(10),
+        ..Default::default()
+    };
+    let source = "$$\na = b % note\nc = d\n$$\n";
+    assert_eq!(format_markdown(source, &options, wrap), source);
+}
+
+#[test]
+fn formatting_keeps_html_of_tasks() {
+    for source in [
+        "- [ ] <!-- owner: me --> Fix it\n",
+        "- [x] <details><summary>x</summary>y</details>\n",
+        "- [ ] <b>raw</b> <!-- c -->\n",
+    ] {
+        let options = MarkdownOptions::gfm();
+        assert_eq!(
+            format_markdown(source, &options, FormatOptions::default()),
+            source
+        );
+    }
+}
+
 /// The events without their spans.
 fn plain_events(source: &str, engine: MarkdownEngine, options: &MarkdownOptions) -> Vec<Event> {
     let events = events(source, engine, options);
