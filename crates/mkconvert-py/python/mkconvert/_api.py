@@ -182,7 +182,9 @@ def format_markdown(
 ) -> str:
     """Normalize Markdown: list markers, emphasis, code fences, table pipes.
 
-    A leading front matter block stays as it is.
+    A leading front matter block stays as it is. Reference links become inline links; the
+    definitions no link refers to (also comments like `[//]: # (text)`) and unused footnotes are
+    kept.
 
     Args:
         text: Markdown.
