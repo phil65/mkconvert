@@ -80,11 +80,26 @@ create_formatter!(HeadingFormatter, {
     },
 });
 
-pub(super) fn render(text: &str, o: &MarkdownOptions) -> (String, Vec<Heading>) {
+/// `lines_before` is the number of lines before `text` in the document, for `data-sourcepos`.
+pub(super) fn render(
+    text: &str,
+    o: &MarkdownOptions,
+    lines_before: usize,
+) -> (String, Vec<Heading>) {
     let options = options(o);
     let arena = Arena::new();
     let root = parse_document(&arena, text, &options);
     let headings = assign_ids(root, o);
+    if options.render.sourcepos && lines_before > 0 {
+        for node in root.descendants() {
+            let position = &mut node.data_mut().sourcepos;
+            // Line 0: no position.
+            if position.start.line > 0 {
+                position.start.line += lines_before;
+                position.end.line += lines_before;
+            }
+        }
+    }
     let mut html = String::with_capacity(text.len() * 3 / 2);
     HeadingFormatter::format_document(root, &options, &mut html)
         .expect("writing to a String does not fail");
