@@ -1,5 +1,6 @@
 //! HTML → Markdown, one module per engine, and reading headings from HTML.
 
+mod handlers;
 mod headings;
 mod htmd;
 mod mdream;

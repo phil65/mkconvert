@@ -9,6 +9,7 @@ use htmd::options::{
     Options, TranslationMode as HtmdTranslationMode,
 };
 
+use super::handlers;
 use crate::nesting::{self, Kind, MAX_DEPTH};
 use crate::{
     CodeBlockStyle, CodeFence, Error, HeadingStyle, HrStyle, HtmlToMarkdownOptions, LineBreak,
@@ -86,6 +87,10 @@ fn converter(o: &HtmlToMarkdownOptions) -> HtmlToMarkdown {
     tags.extend(INVISIBLE);
     HtmlToMarkdown::builder()
         .options(options)
+        .add_handler(vec!["table"], handlers::table)
+        .add_handler(vec!["blockquote", "li", "ol"], handlers::container)
+        .add_handler(vec!["span"], handlers::span)
+        .add_handler(vec!["b", "strong", "i", "em"], handlers::emphasis)
         .skip_tags(tags)
         .build()
 }

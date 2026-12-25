@@ -2,7 +2,7 @@
 
 use mkconvert::{
     Error, Event, FormatOptions, HtmlEngine, HtmlToMarkdownOptions, MarkdownEngine,
-    MarkdownOptions, Tag, events, format_markdown, render, to_markdown,
+    MarkdownOptions, Tag, TranslationMode, events, format_markdown, render, to_markdown,
 };
 
 fn html(source: &str, options: &MarkdownOptions) -> [String; 2] {
@@ -579,4 +579,36 @@ fn spans_are_inside_of_their_container() {
         found.unwrap().1.end
     };
     assert!(end(|t| matches!(t, Tag::ListItem)) <= end(|t| matches!(t, Tag::List { .. })));
+}
+
+fn htmd(html: &str, options: &HtmlToMarkdownOptions) -> String {
+    to_markdown(html, HtmlEngine::Htmd, options).unwrap()
+}
+
+#[test]
+fn htmd_converts_nested_elements_once() {
+    let mut options = HtmlToMarkdownOptions::default();
+    let depth = 60; // twice the work per level would never end
+    let html = format!(
+        "{}a{}",
+        "<table><caption>".repeat(depth),
+        "</caption><thead></thead></table>".repeat(depth)
+    );
+    assert_eq!(htmd(&html, &options), "a\n");
+    options.htmd.translation_mode = TranslationMode::Faithful;
+    let html = format!("{}a{}", "<b><i>".repeat(depth), "</i></b>".repeat(depth));
+    assert!(htmd(&html, &options).contains("<b>*a*</b>"));
+    for (html, expected) in [
+        ("x <b>a <i>b</i>c </b>d", "x **a *b*c** d\n"),
+        (
+            "<em>(a)</em><b></b><i>\u{1F600}</i>",
+            "<em>(a)</em><b></b><i>\u{1F600}</i>\n",
+        ),
+        (
+            "<strong class=\"x\">a</strong>",
+            "<strong class=\"x\">a</strong>\n",
+        ),
+    ] {
+        assert_eq!(htmd(html, &options), expected);
+    }
 }
