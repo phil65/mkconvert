@@ -24,7 +24,8 @@ named_enum! {
 pub struct SanitizeOptions {
     /// What is let through.
     pub preset: SanitizePreset,
-    /// Put this in front of every id that doesn't start with it, and of the `#` links to ids.
+    /// Put this in front of every id that doesn't start with it, and where attributes refer to ids:
+    /// `#` links, `headers` of table cells, `for`, `aria-labelledby` etc.
     pub id_prefix: String,
     /// More tags to let through.
     ///
@@ -50,6 +51,23 @@ impl Default for SanitizeOptions {
 
 /// Removed with their content. ammonia panics if they are allowed.
 const REMOVED_TAGS: [&str; 2] = ["script", "style"];
+
+/// Attributes with one or more ids. Only `headers` of table cells is allowed by default.
+const ID_LISTS: [&str; 13] = [
+    "headers",
+    "for",
+    "form",
+    "list",
+    "itemref",
+    "aria-activedescendant",
+    "aria-controls",
+    "aria-describedby",
+    "aria-details",
+    "aria-errormessage",
+    "aria-flowto",
+    "aria-labelledby",
+    "aria-owns",
+];
 
 const MARKDOWN_TAGS: [&str; 2] = ["input", "section"];
 
@@ -120,16 +138,39 @@ pub fn sanitize(html: &str, options: &SanitizeOptions) -> String {
         let prefix = &options.id_prefix;
         builder.id_prefix(Some(prefix));
         let prefix = prefix.clone();
-        builder.attribute_filter(move |_, attribute, value| {
-            Some(match value.strip_prefix('#') {
-                Some(id) if attribute == "href" && !id.is_empty() && !id.starts_with(&prefix) => {
-                    Cow::Owned(format!("#{prefix}{id}"))
-                }
-                _ => Cow::Borrowed(value),
-            })
+        builder.attribute_filter(move |tag, attribute, value| {
+            Some(prefix_references(&prefix, tag, attribute, value))
         });
     }
     builder.clean(html).to_string()
+}
+
+/// The value of an attribute that refers to ids, with `prefix` in front of them.
+fn prefix_references<'a>(prefix: &str, tag: &str, attribute: &str, value: &'a str) -> Cow<'a, str> {
+    match attribute {
+        "href" | "usemap" => {
+            // Browsers ignore spaces before a URL.
+            let url = value.trim_start_matches(|c: char| c <= ' ');
+            match url.strip_prefix('#') {
+                Some(id) if !id.is_empty() && !id.starts_with(prefix) => {
+                    Cow::Owned(format!("#{prefix}{id}"))
+                }
+                _ => Cow::Borrowed(value),
+            }
+        }
+        // Links lead to these, too.
+        "name" if matches!(tag, "a" | "map") && !value.starts_with(prefix) => {
+            Cow::Owned(format!("{prefix}{value}"))
+        }
+        _ if ID_LISTS.contains(&attribute) => {
+            let ids = value.split_ascii_whitespace().map(|id| {
+                let missing = if id.starts_with(prefix) { "" } else { prefix };
+                format!("{missing}{id}")
+            });
+            Cow::Owned(ids.collect::<Vec<_>>().join(" "))
+        }
+        _ => Cow::Borrowed(value),
+    }
 }
 
 fn allow<'a>(
@@ -209,15 +250,46 @@ mod tests {
             ("#", "#"),
             ("p.html#a", "p.html#a"),
             ("https://e.org/#a", "https://e.org/#a"),
+            (" \n#a", "#u-a"),
         ] {
             assert_eq!(
                 sanitize(&format!("<a href=\"{href}\">x</a>"), &options),
                 format!("<a href=\"{expected}\" rel=\"noopener noreferrer\">x</a>")
             );
         }
+        let cell = "<table><tbody><tr><td headers=\"a u-b  c\">x</td></tr></tbody></table>";
+        let prefixed = cell.replace("a u-b  c", "u-a u-b u-c");
+        assert_eq!(sanitize(cell, &options), prefixed);
+        assert_eq!(sanitize(&prefixed, &options), prefixed);
         // Text that looks like a link to an id, in other attributes.
         let html = "<img title=\"#a\" alt=\"#a\">";
         assert_eq!(sanitize(html, &options), html);
+    }
+
+    #[test]
+    fn references_in_extra_attributes_are_prefixed() {
+        let names = ["name", "for", "aria-labelledby", "usemap"];
+        let options = SanitizeOptions {
+            id_prefix: "u-".into(),
+            extra_tags: vec!["label".into()],
+            extra_attributes: HashMap::from([(
+                "*".into(),
+                names.into_iter().map(String::from).collect(),
+            )]),
+            ..Default::default()
+        };
+        for (html, expected) in [
+            ("<label for=\"a\"></label>", "<label for=\"u-a\"></label>"),
+            (
+                "<p aria-labelledby=\"a b\"></p>",
+                "<p aria-labelledby=\"u-a u-b\"></p>",
+            ),
+            ("<map name=\"a\"></map>", "<map name=\"u-a\"></map>"),
+            ("<img usemap=\"#a\">", "<img usemap=\"#u-a\">"),
+            ("<p name=\"a\"></p>", "<p name=\"a\"></p>"),
+        ] {
+            assert_eq!(sanitize(html, &options), expected);
+        }
     }
 
     #[test]

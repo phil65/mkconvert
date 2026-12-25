@@ -33,6 +33,6 @@ html = mkconvert.sanitize(html, preset="markdown", id_prefix="user-")
 ```
 
 Ids can shadow global JavaScript names of the page. `id_prefix` changes all of them, with the links
-to them; `heading_id_prefix` only those of Markdown headings, not ids in raw HTML and of footnotes.
+and other attributes that refer to them; `heading_id_prefix` only those of Markdown headings, not ids in raw HTML and of footnotes.
 Set both to the same text if you also use the ids in `Document.headings`. Without `preset="markdown"`,
 `sanitize` drops all ids.

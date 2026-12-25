@@ -218,8 +218,9 @@ def sanitize(
             parsers produce: ids, classes, titles, task list checkboxes (every `<input>`
             becomes a disabled checkbox), table alignment (`style` with only `text-align`),
             footnote sections and math markup.
-        id_prefix: Put this in front of every id that doesn't start with it, and of the `#` links
-            to ids, e.g. `"user-"`.
+        id_prefix: Put this in front of every id that doesn't start with it, and where attributes
+            refer to ids (`#` links, `headers` of table cells, `for`, `aria-labelledby` etc.), e.g.
+            `"user-"`.
         extra_tags: More tags to allow.
         extra_attributes: More attributes to allow, per tag; the key `"*"` means all tags. Links
             get `rel="noopener noreferrer"`, unless `rel` is allowed for `"a"` or `"*"`: then they
