@@ -33,8 +33,9 @@ pub fn extract_headings(html: &str) -> Vec<Heading> {
 /// The text of the first `<h1>` of `html`.
 #[must_use]
 pub fn extract_title(html: &str) -> Option<String> {
-    let headings = extract_headings(html);
-    headings.into_iter().find(|h| h.level == 1).map(|h| h.text)
+    let tree = tree(html)?;
+    let title = tree.root().find(|node| heading_level(node) == Some(1))?;
+    Some(text(&title))
 }
 
 /// `html` as an HTML5 parser reads it, up to where that would take very long.
@@ -51,17 +52,36 @@ fn heading_level(node: &Node<'_>) -> Option<u8> {
     }
 }
 
-/// The visible text in `element` with collapsed whitespace.
+/// The visible text in `element` with collapsed whitespace, without that of headings inside it.
 pub(super) fn text(element: &Node<'_>) -> String {
     let mut text = String::new();
-    element.find(|node| {
+    let mut next = element.first_child();
+    let mut depth = 1; // below `element`
+    while let Some(node) = next {
         if let Some(part) = node.text() {
             text.push_str(part.as_ref());
         } else if node.tag_name() == Some("br") {
             text.push(' ');
         }
-        false
-    });
+        if heading_level(&node).is_none()
+            && let Some(child) = node.first_child()
+        {
+            depth += 1;
+            next = Some(child);
+            continue;
+        }
+        let mut last = node;
+        next = loop {
+            if let Some(sibling) = last.next_sibling() {
+                break Some(sibling);
+            }
+            depth -= 1;
+            match last.parent() {
+                Some(parent) if depth > 0 => last = parent,
+                _ => break None,
+            }
+        };
+    }
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
@@ -79,6 +99,19 @@ mod tests {
         assert_eq!(headings[1].id.as_deref(), Some("x"));
         assert_eq!(extract_title(html).as_deref(), Some("A b& c"));
         assert_eq!(extract_title("<p>x</p>"), None);
+    }
+
+    #[test]
+    fn text_belongs_to_one_heading() {
+        let html = "<h1><i>a</i><span>b<h2>c<br>d</h2><i>e</i></span>f</h1><p>g</p>";
+        let texts = |html: &str| -> Vec<String> {
+            let headings = extract_headings(html);
+            headings.into_iter().map(|h| h.text).collect()
+        };
+        assert_eq!(texts(html), ["abef", "c d"]);
+        assert_eq!(extract_title(html).as_deref(), Some("abef"));
+        let html = "<h1><span>a".repeat(200);
+        assert_eq!(texts(&html), vec!["a"; 200]);
     }
 
     #[test]
