@@ -86,6 +86,7 @@ fn converter(o: &HtmlToMarkdownOptions) -> HtmlToMarkdown {
     HtmlToMarkdown::builder()
         .options(options)
         .add_handler(vec!["pre"], handlers::pre(&tags))
+        .add_handler(vec!["b", "strong", "i", "em"], handlers::emphasis)
         .skip_tags(tags)
         .build()
 }

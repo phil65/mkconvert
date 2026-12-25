@@ -666,3 +666,26 @@ fn underscores_in_words_are_not_escaped() {
         assert_eq!(markdown, "a\n", "{engine}");
     }
 }
+
+#[test]
+fn htmd_emphasis_can_be_read_next_to_letters() {
+    let options = HtmlToMarkdownOptions::default();
+    for (html, expected) in [
+        ("<b>Note:</b>text", "**Note**:text\n"),
+        ("<b>Note:</b> text", "**Note:** text\n"),
+        (
+            "<span><b>Note :</b></span><!-- --><span>text</span>",
+            "**Note** :text\n",
+        ),
+        ("見て<b>「重要」</b>です", "見て「**重要**」です\n"),
+        ("a<i>(b)</i>, c", "a(*b)*, c\n"),
+        ("a<b>?!</b>b", "a?!b\n"),
+        ("a<b>b</b>c", "a**b**c\n"),
+        // These are left to the engine.
+        ("<b><a href=\"/x\">a</a></b>b", "**[a](/x)**b\n"),
+        ("<b>a*</b>b", "**a\\***b\n"),
+        ("<p><b>a:</b></p>b", "**a:**\n\nb\n"),
+    ] {
+        assert_eq!(htmd(html, &options), expected, "{html}");
+    }
+}
