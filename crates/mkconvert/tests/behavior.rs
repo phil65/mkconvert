@@ -631,3 +631,38 @@ fn htmd_closes_code_blocks() {
         assert_eq!(htmd(html, &options), expected);
     }
 }
+
+#[test]
+fn underscores_in_words_are_not_escaped() {
+    let html = "<title>my_title</title><p>See https://e.org/my_page__1, <b>first_last@e.org</b> \
+                or _x_ y_ <a href=\"/a_b\">é_1</a> <code>a\\_b</code></p>\
+                <pre><code class=\"language-my_lang\">c_d</code></pre>";
+    let expected = "See https://e.org/my_page__1, **first_last@e.org** or \\_x\\_ y\\_ \
+                    [é_1](/a_b) `a\\_b`\n\n```my_lang\nc_d\n```\n";
+    let options = HtmlToMarkdownOptions::default();
+    for engine in HtmlEngine::ALL {
+        assert_eq!(
+            to_markdown(html, *engine, &options).unwrap(),
+            expected,
+            "{engine}"
+        );
+        let page = mkconvert::convert_page(html, *engine, &options).unwrap();
+        assert_eq!(page.markdown, expected, "{engine}");
+        assert_eq!(page.title.as_deref(), Some("my_title"), "{engine}");
+        // Characters of the HTML that could be taken for the one used inside.
+        let private: String = ('\u{E000}'..'\u{E010}').collect();
+        for html in [format!("<p>{private}</p>"), "<p>\u{E000}</p>".to_owned()] {
+            let markdown = to_markdown(&html.replace("</p>", "a_b</p>"), *engine, &options);
+            let text = html.replace("<p>", "").replace("</p>", "a_b\n");
+            assert_eq!(markdown.unwrap().replace('\\', ""), text, "{engine}");
+        }
+    }
+    let options = HtmlToMarkdownOptions {
+        skip_tags: vec!["x_y".to_owned()],
+        ..Default::default()
+    };
+    for engine in HtmlEngine::ALL {
+        let markdown = to_markdown("a<x_y>b</x_y>", *engine, &options).unwrap();
+        assert_eq!(markdown, "a\n", "{engine}");
+    }
+}
