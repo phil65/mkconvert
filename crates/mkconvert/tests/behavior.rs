@@ -636,11 +636,22 @@ fn text_stays_out_of_the_html() {
             "<sup>  \n`&lt;b>`</sup>\n",
         ),
         ("<td><hr>&lt;b></td>".into(), "<hr>&lt;b>\n"),
-        // Everywhere else it stays as it is.
+        // Python-Markdown doesn't know it anywhere.
         (
-            format!("<p>{image} &lt;b> <code>&lt;b></code></p>"),
-            "![\\<b xy=1>](/u) \\<b> `<b>`\n",
+            format!("<p>{image} &lt;b> <code>&lt;b></code> 1 &lt; 2 &lt;3</p>"),
+            "![&lt;b xy=1>](/u) &lt;b> `<b>` 1 < 2 <3\n",
         ),
+        // Bare URLs that become links go up to the next space or `<`.
+        (
+            "<p>https://e.org&lt;b> https://e.org<code>&lt;b></code> <code>&lt;b></code></p>"
+                .into(),
+            "https://e.org&lt;b> https://e.org `<b>` `<b>`\n",
+        ),
+        (
+            "<p><a href=\"https://e.org\">a</a>、<code>&lt;b></code></p>".into(),
+            "[a](https://e.org)、`<b>`\n",
+        ),
+        ("<pre>a\\&lt;b></pre>".into(), "```\na\\<b>\n```\n"),
         (
             "<details><p>a &lt;b></p><pre>&lt;b></pre>\
              <p><a href=\"/a_b?c&amp;d\" title=\"&lt;\">e</a></p></details>"
@@ -687,6 +698,47 @@ fn text_stays_out_of_the_html() {
         "{markdown}"
     );
     assert!(markdown.contains("[g](javascript:f)"), "{markdown}");
+}
+
+/// Tags of the page's text that have the name of one that mdream writes itself.
+#[test]
+fn known_tags_of_text_stay_text() {
+    let options = HtmlToMarkdownOptions::default();
+    let link = "&lt;a href=&quot;https://e.org&quot;>";
+    let image = format!("<img alt=\"&lt;h1>{link}\n&lt;h1>\" src=\"/u\">");
+    for (html, expected) in [
+        (
+            image.clone(),
+            "![&lt;h1>&lt;a href=\"https://e.org\">\n&lt;h1>](/u)\n",
+        ),
+        (
+            format!("<details>{image}</details>"),
+            "<details>![&lt;h1>&lt;a href=\"https://e.org\">\n&lt;h1>](/u)</details>\n",
+        ),
+        // The backslash is one of the page.
+        (
+            "<details>C:\\<br>a</details>".into(),
+            "<details>C:\\<br>a</details>\n",
+        ),
+    ] {
+        let markdown = to_markdown(&html, HtmlEngine::Mdream, &options).unwrap();
+        assert_eq!(markdown, expected);
+    }
+}
+
+/// `&#13;` is a line end for some parsers, and the next line has no `> ` then.
+#[test]
+fn a_carriage_return_is_no_line_end() {
+    let options = HtmlToMarkdownOptions::default();
+    let html = "<blockquote><pre>a&#13;&lt;b>\r\nc&#13;&#10;d</pre></blockquote>";
+    for engine in HtmlEngine::ALL {
+        let markdown = to_markdown(html, *engine, &options).unwrap();
+        assert!(!markdown.contains('\r'), "{markdown:?}");
+        for engine in MarkdownEngine::ALL {
+            let html = render(&markdown, *engine, &MarkdownOptions::default()).html;
+            assert!(!html.contains("<b>"), "{engine}: {html}");
+        }
+    }
 }
 
 /// Each level writes its `> ` again in front of every line.

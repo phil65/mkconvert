@@ -169,6 +169,8 @@ fn html() -> impl Strategy<Value = String> {
         " ",
         "\n\n",
         "&#10;&#10;",
+        "&#13;",
+        "https://x.org",
         "    ",
         "`",
         "```",
