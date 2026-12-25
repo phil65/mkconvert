@@ -150,8 +150,19 @@ pub(super) fn render(text: &str, o: &MarkdownOptions) -> (String, Vec<Heading>) 
 
 pub(super) fn events(text: &str, o: &MarkdownOptions) -> Events {
     let offsets = CharOffsets::new(text);
-    let mut converter = Converter::default();
-    for (event, range) in parse(text, o).0 {
+    let mut converter = Converter {
+        raw_html: o.raw_html,
+        ..Converter::default()
+    };
+    for (event, mut range) in parse(text, o).0 {
+        // pulldown-cmark leaves the `[]` out of the range of `[text][]`.
+        if let Cmark::Start(CmarkTag::Link { link_type, .. } | CmarkTag::Image { link_type, .. }) =
+            &event
+            && *link_type == LinkType::Collapsed
+            && text[range.end..].starts_with("[]")
+        {
+            range.end += 2;
+        }
         let span = Span {
             start: offsets.get(text, range.start),
             end: offsets.get(text, range.end),
@@ -168,8 +179,9 @@ struct Converter {
     stack: Vec<(Tag, Span)>,
     /// The code block being read.
     code: Option<(String, String)>,
-    /// The HTML block being read.
+    /// The HTML block being read, if it isn't shown as text.
     html: Option<String>,
+    raw_html: bool,
     /// The table being read: column alignments, the next column, the span of its body.
     alignments: Vec<Option<Alignment>>,
     column: usize,
@@ -184,13 +196,18 @@ impl Converter {
             span.end = span.end.min(parent.end).max(span.start);
         }
         let event = match event {
-            Cmark::Text(text) => match &mut self.code {
-                Some((code, _)) => {
+            Cmark::Text(text) => {
+                if let Some((code, _)) = &mut self.code {
                     code.push_str(&text);
                     return;
                 }
-                None => Event::Text(text.into_string()),
-            },
+                // The indentation of the first line of an HTML block.
+                if let Some(html) = &mut self.html {
+                    html.push_str(&text);
+                    return;
+                }
+                Event::Text(text.into_string())
+            }
             Cmark::Code(code) => Event::Code(code.into_string()),
             Cmark::InlineMath(text) => Event::Math {
                 text: text.into_string(),
@@ -237,7 +254,7 @@ impl Converter {
         let tag = match tag {
             CmarkTag::MetadataBlock(_) => return,
             CmarkTag::HtmlBlock => {
-                self.html = Some(String::new());
+                self.html = self.raw_html.then(String::new);
                 return;
             }
             CmarkTag::CodeBlock(kind) => {
@@ -340,8 +357,7 @@ impl Converter {
         match tag {
             TagEnd::MetadataBlock(_) => {}
             TagEnd::HtmlBlock => {
-                // Empty if the lines were shown as text (`raw_html` off).
-                if let Some(html) = self.html.take().filter(|html| !html.is_empty()) {
+                if let Some(html) = self.html.take() {
                     self.events.push(Event::Html { html, block: true }, span);
                 }
             }

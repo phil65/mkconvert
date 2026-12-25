@@ -328,6 +328,38 @@ fn html_blocks_are_one_event_each() {
             [html("<!-- a -->\n"), html("<!-- b -->\n")],
             "{engine}"
         );
+        let indented = plain_events("  <div>\n  a\n\n> - <!-- b -->\n", *engine, &options);
+        assert_eq!(indented[0], html("  <div>\n  a\n"), "{engine}");
+        let nested = plain_events("> -   <!-- b -->\n", *engine, &options);
+        assert_eq!(nested[3], html("<!-- b -->\n"), "{engine}");
+        let shown = MarkdownOptions {
+            raw_html: false,
+            ..Default::default()
+        };
+        let shown = plain_events("  <div>\n", *engine, &shown);
+        assert_eq!(shown, [text("  <div>\n")], "{engine}");
+    }
+}
+
+#[test]
+fn reference_spans_include_the_label() {
+    let source = "é [docs][] ![docs][] [t][docs] [docs] [t](/u) [docs][]\n\n[docs]: /u\n";
+    let chars: Vec<_> = source.chars().collect();
+    for engine in MarkdownEngine::ALL {
+        let spans: Vec<String> = events(source, *engine, &MarkdownOptions::default())
+            .into_iter()
+            .filter(|(event, _)| matches!(event, Event::End(Tag::Link { .. } | Tag::Image { .. })))
+            .map(|(_, span)| chars[span.start..span.end].iter().collect())
+            .collect();
+        let expected = [
+            "[docs][]",
+            "![docs][]",
+            "[t][docs]",
+            "[docs]",
+            "[t](/u)",
+            "[docs][]",
+        ];
+        assert_eq!(spans, expected, "{engine}");
     }
 }
 
