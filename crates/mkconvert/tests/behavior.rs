@@ -117,6 +117,21 @@ fn explicit_ids_work_alone() {
 }
 
 #[test]
+fn explicit_ids_go_before_automatic_ones() {
+    let options = MarkdownOptions {
+        heading_ids: true,
+        heading_attributes: true,
+        ..Default::default()
+    };
+    let source = "# Own\n\n# Own\n\n# Other {#own}\n\n# Third {#own-1}\n\n# Own\n";
+    for engine in MarkdownEngine::ALL {
+        let headings = render(source, *engine, &options).headings;
+        let ids: Vec<_> = headings.iter().map(|h| h.id.as_deref().unwrap()).collect();
+        assert_eq!(ids, ["own-2", "own-3", "own", "own-1", "own-4"], "{engine}");
+    }
+}
+
+#[test]
 fn without_raw_html_nothing_dangerous_is_rendered() {
     let options = MarkdownOptions {
         raw_html: false,

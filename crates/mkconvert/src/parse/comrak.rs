@@ -125,6 +125,14 @@ fn assign_ids<'a>(root: Node<'a>, o: &MarkdownOptions) -> Vec<Heading> {
             },
         ));
     }
+    if o.heading_ids {
+        // First, so that no automatic id takes one of them.
+        for (node, _) in &headings {
+            if let Some(id) = node.data().attrs.as_ref().and_then(|a| a.id.as_deref()) {
+                registry.explicit(id);
+            }
+        }
+    }
     for (node, heading) in &mut headings {
         let mut data = node.data_mut();
         let explicit = data.attrs.as_ref().and_then(|a| a.id.clone());
