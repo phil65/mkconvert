@@ -1,18 +1,20 @@
 """The functions of the package."""
 
+# Imported at runtime, also those only used in annotations: `inspect.signature` evaluates these.
 import warnings
-from typing import TYPE_CHECKING, Literal
+from collections.abc import Iterable, Iterator, Mapping  # noqa: TC003
+from typing import Literal
 
 from mkconvert import _mkconvert
 from mkconvert._document import Document, TocEntry
-from mkconvert._options import HtmlToMarkdownOptions, MarkdownOptions
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
-
-    from mkconvert._options import HtmlEngine, ListMarker, MarkdownEngine
-    from mkconvert.events import Event, Span
-
+from mkconvert._options import (
+    HtmlEngine,
+    HtmlToMarkdownOptions,
+    ListMarker,
+    MarkdownEngine,
+    MarkdownOptions,
+)
+from mkconvert.events import Event, Span  # noqa: TC001
 
 OnUnsupported = Literal["warn", "raise", "ignore"]
 """What to do when options are set that the chosen engine doesn't support."""
