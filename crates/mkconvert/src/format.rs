@@ -50,10 +50,6 @@ pub fn format_markdown(text: &str, options: &MarkdownOptions, format: FormatOpti
             .replace("\r\n", "\n")
             + "\n";
         body = rest;
-        if body.trim().is_empty() {
-            return head;
-        }
-        head.push('\n');
     }
     let syntax = MarkdownOptions {
         heading_ids: false,
@@ -69,14 +65,33 @@ pub fn format_markdown(text: &str, options: &MarkdownOptions, format: FormatOpti
         ListMarker::Star => ListStyleType::Star,
         ListMarker::Plus => ListStyleType::Plus,
     };
+    let mut formatted = write(body, &comrak_options);
+    // Some of comrak's choices depend on line breaks that it then changes: `# Title` or an
+    // underlined title, where to wrap. Two runs are nearly always enough, three were at most
+    // needed for random text.
+    for _ in 0..5 {
+        let again = write(&formatted, &comrak_options);
+        if again == formatted {
+            break;
+        }
+        formatted = again;
+    }
+    if !head.is_empty() && !formatted.is_empty() {
+        head.push('\n');
+    }
+    head + &formatted
+}
+
+fn write(text: &str, options: &comrak::Options<'_>) -> String {
     let arena = comrak::Arena::new();
-    let root = comrak::parse_document(&arena, body, &comrak_options);
+    let root = comrak::parse_document(&arena, text, options);
     for node in root.descendants() {
         keep_as_written(node);
     }
-    comrak::format_commonmark(root, &comrak_options, &mut head)
+    let mut formatted = String::with_capacity(text.len());
+    comrak::format_commonmark(root, options, &mut formatted)
         .expect("writing to a String does not fail");
-    head
+    formatted
 }
 
 /// Replace what comrak's writer gets wrong by raw nodes, which it copies.

@@ -234,6 +234,29 @@ fn formatting_keeps_html_of_tasks() {
 }
 
 #[test]
+fn formatting_again_changes_nothing() {
+    for (source, wrap, expected) in [
+        ("A long\ntitle\n=====\n", Some(88), "# A long title\n"),
+        (
+            "one two three\n4five six\n",
+            Some(16),
+            "one two\nthree 4five six\n",
+        ),
+        ("a\n\\\nb\n", Some(88), "a&#32;\\\nb\n"),
+        ("+\n-\n", None, "- \n\n<!-- end list -->\n\n- \n"),
+    ] {
+        let format = FormatOptions {
+            wrap,
+            ..Default::default()
+        };
+        let formatted = format_markdown(source, &MarkdownOptions::default(), format);
+        assert_eq!(formatted, expected);
+        let again = format_markdown(&formatted, &MarkdownOptions::default(), format);
+        assert_eq!(again, formatted);
+    }
+}
+
+#[test]
 fn formatting_writes_one_kind_of_line_end() {
     let format =
         |text| format_markdown(text, &MarkdownOptions::default(), FormatOptions::default());

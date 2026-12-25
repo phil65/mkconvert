@@ -160,8 +160,13 @@ proptest! {
     }
 
     #[test]
-    fn formatting_does_not_panic(source in markdown()) {
-        let _ = format_markdown(&source, &everything(), FormatOptions::default());
+    fn formatting_twice_changes_nothing(
+        source in markdown(),
+        wrap in prop::option::of(10_usize..100),
+    ) {
+        let format = FormatOptions { wrap, ..Default::default() };
+        let once = format_markdown(&source, &everything(), format);
+        assert_eq!(format_markdown(&once, &everything(), format), once);
     }
 
     #[test]
