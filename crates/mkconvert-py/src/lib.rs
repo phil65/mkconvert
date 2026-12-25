@@ -152,11 +152,13 @@ fn sanitize(
     preset: Named<mkconvert::SanitizePreset>,
     extra_tags: Vec<String>,
     extra_attributes: HashMap<String, Vec<String>>,
+    id_prefix: String,
 ) -> String {
     let options = SanitizeOptions {
         preset: preset.0,
         extra_tags,
         extra_attributes,
+        id_prefix,
     };
     py.detach(|| mkconvert::sanitize(html, &options))
 }

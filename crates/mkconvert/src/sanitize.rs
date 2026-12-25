@@ -1,5 +1,6 @@
 //! Cleaning HTML with ammonia.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use ammonia::Builder;
@@ -22,6 +23,8 @@ named_enum! {
 pub struct SanitizeOptions {
     /// What is let through.
     pub preset: SanitizePreset,
+    /// Put this in front of every id that doesn't start with it, and of the `#` links to ids.
+    pub id_prefix: String,
     /// More tags to let through.
     ///
     /// `script` and `style` are always removed.
@@ -37,6 +40,7 @@ impl Default for SanitizeOptions {
     fn default() -> Self {
         Self {
             preset: SanitizePreset::Default,
+            id_prefix: String::new(),
             extra_tags: Vec::new(),
             extra_attributes: HashMap::new(),
         }
@@ -75,8 +79,9 @@ const MARKDOWN_ATTRIBUTES: [(&str, &[&str]); 11] = [
 /// Remove everything from `html` that isn't allowed, always including scripts, event handlers
 /// and `javascript:` URLs.
 ///
-/// Ids can shadow global JavaScript names (DOM clobbering); if that matters, prefix them with
-/// [`MarkdownOptions::heading_id_prefix`](crate::MarkdownOptions::heading_id_prefix).
+/// Ids can shadow global JavaScript names (DOM clobbering). [`SanitizePreset::Default`] drops them;
+/// if you keep them, set [`SanitizeOptions::id_prefix`]. The `heading_id_prefix` of the Markdown
+/// options is not enough: it leaves out the ids in raw HTML and those of footnotes.
 #[must_use]
 pub fn sanitize(html: &str, options: &SanitizeOptions) -> String {
     let mut builder = Builder::default();
@@ -99,6 +104,19 @@ pub fn sanitize(html: &str, options: &SanitizeOptions) -> String {
             builder.link_rel(None); // ammonia allows only one of the two
         }
         allow(&mut builder, tag, attributes.iter().map(String::as_str));
+    }
+    if !options.id_prefix.is_empty() {
+        let prefix = &options.id_prefix;
+        builder.id_prefix(Some(prefix));
+        let prefix = prefix.clone();
+        builder.attribute_filter(move |_, attribute, value| {
+            Some(match value.strip_prefix('#') {
+                Some(id) if attribute == "href" && !id.is_empty() && !id.starts_with(&prefix) => {
+                    Cow::Owned(format!("#{prefix}{id}"))
+                }
+                _ => Cow::Borrowed(value),
+            })
+        });
     }
     builder.clean(html).to_string()
 }
@@ -158,6 +176,37 @@ mod tests {
             markdown("<table><tr><td style=\"text-align: left; color: red\">x</td></tr></table>");
         assert!(html.contains("text-align"), "{html}");
         assert!(!html.contains("color"), "{html}");
+    }
+
+    #[test]
+    fn ids_and_links_to_them_are_prefixed() {
+        let options = SanitizeOptions {
+            preset: SanitizePreset::Markdown,
+            id_prefix: "u-".into(),
+            ..Default::default()
+        };
+        for (html, expected) in [
+            ("<h1 id=\"a\">A</h1>", "<h1 id=\"u-a\">A</h1>"),
+            ("<h1 id=\"u-a\">A</h1>", "<h1 id=\"u-a\">A</h1>"),
+            ("<div id></div>", "<div id=\"u-\"></div>"),
+        ] {
+            assert_eq!(sanitize(html, &options), expected);
+        }
+        for (href, expected) in [
+            ("#a", "#u-a"),
+            ("#u-a", "#u-a"),
+            ("#", "#"),
+            ("p.html#a", "p.html#a"),
+            ("https://e.org/#a", "https://e.org/#a"),
+        ] {
+            assert_eq!(
+                sanitize(&format!("<a href=\"{href}\">x</a>"), &options),
+                format!("<a href=\"{expected}\" rel=\"noopener noreferrer\">x</a>")
+            );
+        }
+        // Text that looks like a link to an id, in other attributes.
+        let html = "<img title=\"#a\" alt=\"#a\">";
+        assert_eq!(sanitize(html, &options), html);
     }
 
     #[test]

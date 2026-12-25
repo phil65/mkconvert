@@ -198,14 +198,16 @@ def sanitize(
     html: str,
     *,
     preset: Literal["default", "markdown"] = "default",
+    id_prefix: str = "",
     extra_tags: Iterable[str] = (),
     extra_attributes: Mapping[str, Iterable[str]] | None = None,
 ) -> str:
     """Remove everything from HTML that isn't allowed (with ammonia).
 
     Scripts, event handlers and `javascript:` URLs are removed always. Ids can shadow global
-    JavaScript names (DOM clobbering); if that matters, prefix them
-    (`MarkdownOptions.heading_id_prefix`).
+    JavaScript names (DOM clobbering). The `"default"` preset drops them; if you keep them, set
+    `id_prefix`. `MarkdownOptions.heading_id_prefix` is not enough: it leaves out the ids in raw
+    HTML and those of footnotes.
 
     Args:
         html: HTML to clean.
@@ -213,6 +215,8 @@ def sanitize(
             parsers produce: ids, classes, titles, task list checkboxes (every `<input>`
             becomes a disabled checkbox), table alignment (`style` with only `text-align`),
             footnote sections and math markup.
+        id_prefix: Put this in front of every id that doesn't start with it, and of the `#` links
+            to ids, e.g. `"user-"`.
         extra_tags: More tags to allow.
         extra_attributes: More attributes to allow, per tag; the key `"*"` means all tags. Links
             get `rel="noopener noreferrer"`, unless `rel` is allowed for `"a"` or `"*"`: then they
@@ -227,7 +231,7 @@ def sanitize(
             msg = f"<{tag}> is always removed and can't be allowed"
             raise ValueError(msg)
     attributes = {tag: list(names) for tag, names in (extra_attributes or {}).items()}
-    return _mkconvert.sanitize(html, preset, list(extra_tags), attributes)
+    return _mkconvert.sanitize(html, preset, list(extra_tags), attributes, id_prefix)
 
 
 def extract_headings(html: str) -> list[TocEntry]:
