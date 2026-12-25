@@ -712,3 +712,19 @@ fn deep_quotes_and_lists_stay_small() {
     );
     assert!(quotes.contains(&format!("{}a\n", "> ".repeat(50))));
 }
+
+#[test]
+fn cells_know_their_column() {
+    let source = "| a | b |\n|---|--:|\n| c | d |\n| e |\n";
+    let options = MarkdownOptions::gfm();
+    for engine in MarkdownEngine::ALL {
+        let aligned: Vec<_> = events(source, *engine, &options)
+            .into_iter()
+            .filter_map(|(event, _)| match event {
+                Event::Start(Tag::TableCell { align, .. }) => Some(align.is_some()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(aligned, [false, true].repeat(3), "{engine}");
+    }
+}
