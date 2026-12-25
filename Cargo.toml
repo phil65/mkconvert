@@ -3,7 +3,7 @@ members = ["crates/mkconvert", "crates/mkconvert-cli", "crates/mkconvert-py"]
 resolver = "3"
 
 [workspace.package]
-version = "4.1.0"
+version = "4.1.1"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
