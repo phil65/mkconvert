@@ -23,8 +23,13 @@ pub struct SanitizeOptions {
     /// What is let through.
     pub preset: SanitizePreset,
     /// More tags to let through.
+    ///
+    /// `script` and `style` are always removed.
     pub extra_tags: Vec<String>,
     /// More attributes to let through, per tag; `*` means all tags.
+    ///
+    /// Links get `rel="noopener noreferrer"`, unless `rel` is one of the attributes for `a` or `*`:
+    /// then they keep their own.
     pub extra_attributes: HashMap<String, Vec<String>>,
 }
 
@@ -37,6 +42,9 @@ impl Default for SanitizeOptions {
         }
     }
 }
+
+/// Removed with their content. ammonia panics if they are allowed.
+const REMOVED_TAGS: [&str; 2] = ["script", "style"];
 
 const MARKDOWN_TAGS: [&str; 2] = ["input", "section"];
 
@@ -81,8 +89,15 @@ pub fn sanitize(html: &str, options: &SanitizeOptions) -> String {
         builder.set_tag_attribute_value("input", "disabled", "");
         builder.filter_style_properties(HashSet::from(["text-align"]));
     }
-    builder.add_tags(options.extra_tags.iter().map(String::as_str));
+    let extra_tags = options.extra_tags.iter().map(String::as_str);
+    builder.add_tags(extra_tags.filter(|tag| !REMOVED_TAGS.contains(tag)));
     for (tag, attributes) in &options.extra_attributes {
+        if REMOVED_TAGS.contains(&tag.as_str()) {
+            continue;
+        }
+        if matches!(tag.as_str(), "a" | "*") && attributes.iter().any(|name| name == "rel") {
+            builder.link_rel(None); // ammonia allows only one of the two
+        }
         allow(&mut builder, tag, attributes.iter().map(String::as_str));
     }
     builder.clean(html).to_string()
@@ -156,5 +171,32 @@ mod tests {
             sanitize("<video role=\"x\" id=\"y\"></video>", &options),
             "<video role=\"x\"></video>"
         );
+    }
+
+    #[test]
+    fn links_can_keep_their_rel() {
+        let html = "<a rel=\"me\" href=\"https://e.org\">x</a>";
+        for tag in ["a", "*"] {
+            let options = SanitizeOptions {
+                extra_attributes: HashMap::from([(tag.into(), vec!["rel".into()])]),
+                ..Default::default()
+            };
+            assert!(sanitize(html, &options).contains("rel=\"me\""), "{tag}");
+        }
+        let html = sanitize(html, &SanitizeOptions::default());
+        assert!(html.contains("rel=\"noopener noreferrer\""), "{html}");
+    }
+
+    #[test]
+    fn scripts_and_styles_cannot_be_allowed() {
+        for tag in REMOVED_TAGS {
+            let options = SanitizeOptions {
+                extra_tags: vec![tag.into(), "video".into()],
+                extra_attributes: HashMap::from([(tag.into(), vec!["src".into()])]),
+                ..Default::default()
+            };
+            let html = format!("<{tag} src=\"x\">x</{tag}><video></video>");
+            assert_eq!(sanitize(&html, &options), "<video></video>");
+        }
     }
 }
