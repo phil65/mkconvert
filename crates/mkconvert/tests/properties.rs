@@ -59,6 +59,8 @@ fn markdown() -> impl Strategy<Value = String> {
         "](",
         "[^1]",
         "[^1]: ",
+        "[a]",
+        "[a]: ",
         "[[",
         "]]",
         "|",

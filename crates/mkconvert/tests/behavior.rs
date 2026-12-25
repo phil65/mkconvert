@@ -317,6 +317,41 @@ fn formatting_again_changes_nothing() {
 }
 
 #[test]
+fn formatting_keeps_what_is_not_rendered() {
+    let options = MarkdownOptions {
+        footnotes: true,
+        ..Default::default()
+    };
+    for (source, expected) in [
+        (
+            "[//]: # (TODO: check)\n\nText\n\n[//]: # (Later)\n",
+            "[//]: # \"TODO: check\"\n\nText\n\n[//]: # \"Later\"\n",
+        ),
+        // Reference links become inline links, then their definitions have no use.
+        (
+            "[a][used] ![b][] [é]\r\n\r\n[used]: /u\r\n[b]: /b 'B'\r\n[É]: /e\r\n[later]: </l>\r\n",
+            "[a](/u) ![b](/b \"B\") [é](/e)\n\n[later]: /l\n",
+        ),
+        ("[a](/u)\n\n[later]: /u\n", "[a](/u)\n\n[later]: /u\n"),
+        (
+            "- [x]\n\n  [x]: /x\n  [y]: /y\n\n> [z]: /z\n",
+            "- [x](/x)\n  \n  [y]: /y\n\n> [z]: /z\n",
+        ),
+        ("[only]: /used\n[only]\n", "[only](/used)\n"),
+        // Footnotes stay where they are.
+        (
+            "One[^1]\n\n[^1]: First.\n\nTwo\n\n[^2]: Not used yet.\n",
+            "One[^1]\n\n[^1]:\n    First.\n\nTwo\n\n[^2]:\n    Not used yet.\n",
+        ),
+        ("```text\n[a]: /a\n```\n", "```text\n[a]: /a\n```\n"),
+    ] {
+        let format = |text| format_markdown(text, &options, FormatOptions::default());
+        assert_eq!(format(source), expected);
+        assert_eq!(format(expected), expected);
+    }
+}
+
+#[test]
 fn formatting_writes_one_kind_of_line_end() {
     let format =
         |text| format_markdown(text, &MarkdownOptions::default(), FormatOptions::default());

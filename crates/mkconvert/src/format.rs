@@ -1,5 +1,7 @@
 //! Markdown → Markdown.
 
+use std::collections::HashSet;
+
 use comrak::Node;
 use comrak::nodes::NodeValue;
 use comrak::options::ListStyleType;
@@ -28,7 +30,8 @@ impl Default for FormatOptions {
 ///
 /// `options` says which syntax to recognize, so that e.g. tables stay tables; the options that
 /// only change the HTML are ignored. A leading front matter block is kept as it is. Line ends
-/// are `\n`, there too. A list directly before another list or an indented block is closed with
+/// are `\n`, there too. Reference links become inline links; the definitions no link refers to
+/// (also comments like `[//]: # (text)`) and unused footnotes are kept. A list directly before another list or an indented block is closed with
 /// `<!-- end list -->`.
 ///
 /// ```
@@ -59,6 +62,10 @@ pub fn format_markdown(text: &str, options: &MarkdownOptions, format: FormatOpti
         ..options.clone()
     };
     let mut comrak_options = parse::comrak::options(&syntax);
+    // Without these comrak drops what isn't rendered: link definitions, comments written as such
+    // (`[//]: # (text)`) and footnotes nothing refers to.
+    comrak_options.parse.leave_link_reference_definitions = true;
+    comrak_options.parse.leave_footnote_definitions = true;
     comrak_options.render.width = format.wrap.unwrap_or(0);
     comrak_options.render.list_style = match format.list_marker {
         ListMarker::Dash => ListStyleType::Dash,
@@ -85,6 +92,7 @@ pub fn format_markdown(text: &str, options: &MarkdownOptions, format: FormatOpti
 fn write(text: &str, options: &comrak::Options<'_>) -> String {
     let arena = comrak::Arena::new();
     let root = comrak::parse_document(&arena, text, options);
+    drop_used_definitions(root, text);
     for node in root.descendants() {
         keep_as_written(node);
     }
@@ -92,6 +100,44 @@ fn write(text: &str, options: &comrak::Options<'_>) -> String {
     comrak::format_commonmark(root, options, &mut formatted)
         .expect("writing to a String does not fail");
     formatted
+}
+
+/// Remove the link definitions that aren't needed any more, because comrak writes the links that
+/// refer to them as inline links.
+fn drop_used_definitions<'a>(root: Node<'a>, text: &str) {
+    let definitions: Vec<_> = root
+        .descendants()
+        .filter(|node| matches!(node.data().value, NodeValue::LinkReferenceDefinition(_)))
+        .collect();
+    if definitions.is_empty() {
+        return;
+    }
+    let text = text.replace("\r\n", "\n");
+    let lines: Vec<&str> = text.split(['\n', '\r']).collect();
+    let mut used = HashSet::new();
+    for node in root.descendants() {
+        let node = node.data();
+        if let NodeValue::Link(link) | NodeValue::Image(link) = &node.value {
+            // `[text][label]`, `[label][]` or `[label]`, but not `[text](url)`.
+            let end = node.sourcepos.end;
+            let line = end.line.checked_sub(1).and_then(|index| lines.get(index));
+            let last = line.and_then(|line| line.as_bytes().get(end.column.checked_sub(1)?));
+            if last == Some(&b']') {
+                used.insert((link.url.clone(), link.title.clone()));
+            }
+        }
+    }
+    for node in definitions {
+        let is_used = match &node.data().value {
+            NodeValue::LinkReferenceDefinition(definition) => {
+                used.contains(&(definition.url.clone(), definition.title.clone()))
+            }
+            _ => false,
+        };
+        if is_used {
+            node.detach();
+        }
+    }
 }
 
 /// Replace what comrak's writer gets wrong by raw nodes, which it copies.
