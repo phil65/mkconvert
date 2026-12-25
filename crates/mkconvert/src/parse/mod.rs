@@ -13,7 +13,10 @@ use crate::{Document, Event, MarkdownEngine, MarkdownOptions, Span, split_front_
 pub fn render(text: &str, engine: MarkdownEngine, options: &MarkdownOptions) -> Document {
     let (front_matter, body) = split(text, options);
     let (html, headings) = match engine {
-        MarkdownEngine::Comrak => comrak::render(body, options),
+        MarkdownEngine::Comrak => {
+            let removed = &text[..text.len() - body.len()];
+            comrak::render(body, options, removed.matches('\n').count())
+        }
         MarkdownEngine::PulldownCmark => pulldown::render(body, options),
     };
     Document {
@@ -43,11 +46,17 @@ pub fn events(text: &str, engine: MarkdownEngine, options: &MarkdownOptions) -> 
     events
 }
 
+/// The front matter and the text to parse: without a byte order mark, which pulldown-cmark would
+/// take for a part of the first line.
 fn split<'a>(text: &'a str, options: &MarkdownOptions) -> (Option<&'a str>, &'a str) {
-    if options.front_matter {
+    let (front_matter, body) = if options.front_matter {
         split_front_matter(text)
     } else {
         (None, text)
+    };
+    match front_matter {
+        Some(_) => (front_matter, body),
+        None => (None, body.strip_prefix('\u{feff}').unwrap_or(body)),
     }
 }
 

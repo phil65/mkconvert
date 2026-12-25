@@ -64,6 +64,48 @@ fn heading_ids_are_the_same_everywhere() {
 }
 
 #[test]
+fn a_byte_order_mark_is_not_part_of_the_text() {
+    for front_matter in [true, false] {
+        let options = MarkdownOptions {
+            front_matter,
+            ..Default::default()
+        };
+        for engine in MarkdownEngine::ALL {
+            let document = render("\u{feff}# Hi\n", *engine, &options);
+            assert_eq!(document.html, "<h1>Hi</h1>\n", "{engine}");
+            assert_eq!(document.title(), Some("Hi"), "{engine}");
+            // Spans count it.
+            let events = events("\u{feff}# Hi", *engine, &options);
+            assert_eq!((events[0].1.start, events[0].1.end), (1, 5), "{engine}");
+        }
+    }
+}
+
+#[test]
+fn sourcepos_counts_the_front_matter() {
+    let mut options = MarkdownOptions {
+        footnotes: true,
+        ..Default::default()
+    };
+    options.comrak.sourcepos = true;
+    let body = "# Hi\n\n- a[^1]\n\n[^1]: b\n";
+    for before in ["---\na: 1\n---\n", "\u{feff}---\r\n---\r\n\r\n"] {
+        // The same positions as with empty lines instead of the front matter.
+        let blank = "\n".repeat(before.matches('\n').count());
+        let html = |before: &str| {
+            let source = before.to_owned() + body;
+            render(&source, MarkdownEngine::Comrak, &options).html
+        };
+        assert_eq!(html(before), html(&blank));
+        assert!(
+            html(before).contains("<h1 data-sourcepos=\"4:1-4:4\">"),
+            "{}",
+            html(before)
+        );
+    }
+}
+
+#[test]
 fn explicit_ids_work_alone() {
     let options = MarkdownOptions {
         heading_attributes: true,
