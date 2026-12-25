@@ -5,7 +5,8 @@ use htmd::element_handler::{HandlerResult, Handlers};
 use htmd::node::Node;
 use htmd::options::{CodeBlockFence, CodeBlockStyle, Options, TranslationMode as Mode};
 
-/// A `<pre>` is a code block, also without the `<code>` that htmd wants to see.
+/// A `<pre>` is a code block. htmd writes a fence only for `<pre><code>`, and what else is in the
+/// `<pre>` goes behind it: "```Copy" doesn't close a block. It also keeps markup of the code.
 ///
 /// `skipped` are the elements whose text doesn't belong to the document.
 pub(super) fn pre(
@@ -15,9 +16,7 @@ pub(super) fn pre(
     move |handlers, element| {
         let options = handlers.options();
         let block = element.context.is_block() && !element.context.literal;
-        let children = element.node.children();
-        let code = children.iter().any(|n| n.tag_name() == Some("code"));
-        if options.translation_mode == Mode::Faithful || !block || code {
+        if options.translation_mode == Mode::Faithful || !block {
             return handlers.fallback(element);
         }
         let mut text = String::new();
@@ -64,12 +63,19 @@ fn end_line(text: &mut String) {
     }
 }
 
-/// From a class like `language-python`.
+/// From a class like `language-python` of the `<code>` or the `<pre>`.
 fn language(pre: &Node<'_>) -> Option<String> {
-    let class = pre.attr("class")?;
-    let mut names = class.as_ref().split_ascii_whitespace();
-    let name = names.find_map(|name| name.strip_prefix("language-"))?;
-    Some(name.to_owned()).filter(|name| !name.is_empty())
+    let children = pre.children();
+    let code = children.iter().find(|n| n.tag_name() == Some("code"));
+    [code.as_ref(), Some(pre)]
+        .into_iter()
+        .flatten()
+        .find_map(|node| {
+            let class = node.attr("class")?;
+            let mut names = class.as_ref().split_ascii_whitespace();
+            let name = names.find_map(|name| name.strip_prefix("language-"))?;
+            Some(name.to_owned()).filter(|name| !name.is_empty())
+        })
 }
 
 fn code_block(code: &str, language: Option<&str>, options: &Options) -> String {

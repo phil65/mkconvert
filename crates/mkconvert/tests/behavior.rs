@@ -605,3 +605,29 @@ fn htmd_makes_code_blocks_of_preformatted_text() {
     };
     assert_eq!(htmd("<pre>a\n  b</pre>", &options), "    a\n      b\n");
 }
+
+#[test]
+fn htmd_closes_code_blocks() {
+    let options = HtmlToMarkdownOptions::default();
+    for (html, expected) in [
+        (
+            "<pre><code>x = 1\n</code><button>Copy</button></pre><h2>Next</h2>",
+            "```\nx = 1\n```\n\n## Next\n",
+        ),
+        (
+            "<pre><button>Copy</button><code>x</code></pre><p>a</p>",
+            "```\nx\n```\n\na\n",
+        ),
+        (
+            "<pre><span>$ </span><code class=\"language-sh\">ls <b>x</b></code> # y</pre>",
+            "```sh\n$ ls x # y\n```\n",
+        ),
+        (
+            "<pre><code>a</code>\n<code>b</code></pre>",
+            "```\na\nb\n```\n",
+        ),
+        ("<pre><code></code></pre>", "```\n\n```\n"),
+    ] {
+        assert_eq!(htmd(html, &options), expected);
+    }
+}
