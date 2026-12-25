@@ -160,6 +160,17 @@ def test_format():
         mkconvert.format_markdown("x", list_marker="x")
 
 
+def test_sanitize_extras_that_ammonia_handles_itself():
+    link = '<a href="https://e.org" rel="me">x</a>'
+    for tag in ("a", "*"):
+        assert 'rel="me"' in mkconvert.sanitize(link, extra_attributes={tag: ["rel"]})
+    for tag in ("script", "style"):
+        with pytest.raises(ValueError, match=f"<{tag}> is always removed"):
+            mkconvert.sanitize("x", extra_tags=iter([tag]))
+        with pytest.raises(ValueError, match=f"<{tag}> is always removed"):
+            mkconvert.sanitize("x", extra_attributes={tag: ["src"]})
+
+
 def test_sanitize():
     source = (
         "# T\n\n- [x] a <script>x</script>\n\n| a |\n|--:|\n| 1 |\n\n[l](https://e.org 'T') n[^1]\n\n"

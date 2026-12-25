@@ -214,8 +214,18 @@ def sanitize(
             becomes a disabled checkbox), table alignment (`style` with only `text-align`),
             footnote sections and math markup.
         extra_tags: More tags to allow.
-        extra_attributes: More attributes to allow, per tag; the key `"*"` means all tags.
+        extra_attributes: More attributes to allow, per tag; the key `"*"` means all tags. Links
+            get `rel="noopener noreferrer"`, unless `rel` is allowed for `"a"` or `"*"`: then they
+            keep their own.
+
+    Raises:
+        ValueError: `script` or `style` is to be allowed: they are always removed.
     """
+    extra_tags = list(extra_tags)
+    for tag in ("script", "style"):
+        if tag in extra_tags or tag in (extra_attributes or {}):
+            msg = f"<{tag}> is always removed and can't be allowed"
+            raise ValueError(msg)
     attributes = {tag: list(names) for tag, names in (extra_attributes or {}).items()}
     return _mkconvert.sanitize(html, preset, list(extra_tags), attributes)
 
