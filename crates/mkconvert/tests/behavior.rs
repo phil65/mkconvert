@@ -612,3 +612,79 @@ fn htmd_converts_nested_elements_once() {
         assert_eq!(htmd(html, &options), expected);
     }
 }
+
+#[test]
+fn text_stays_out_of_the_html() {
+    let options = HtmlToMarkdownOptions::default();
+    let mdream = |html: &str| to_markdown(html, HtmlEngine::Mdream, &options).unwrap();
+    let gfm = MarkdownOptions::gfm();
+    let image = "<img alt=\"&lt;b xy=1>\" src=\"/u\">";
+    for (html, expected) in [
+        // The backslash of `\<` has no meaning in an HTML block.
+        (
+            format!("<details>{image}</details>"),
+            "<details>![&lt;b xy=1>](/u)</details>\n",
+        ),
+        (
+            format!("<dl><dt>T</dt><dd>{image}</dd></dl>"),
+            "<dl><dt>T</dt>\n<dd>![&lt;b xy=1>](/u)</dd>\n</dl>\n",
+        ),
+        ("<sup><br>&lt;b></sup>".into(), "<sup>  \n&lt;b></sup>\n"),
+        // No code is code there either.
+        (
+            "<sup><br><code>&lt;b></code></sup>".into(),
+            "<sup>  \n`&lt;b>`</sup>\n",
+        ),
+        ("<td><hr>&lt;b></td>".into(), "<hr>&lt;b>\n"),
+        // Everywhere else it stays as it is.
+        (
+            format!("<p>{image} &lt;b> <code>&lt;b></code></p>"),
+            "![\\<b xy=1>](/u) \\<b> `<b>`\n",
+        ),
+        (
+            "<details><p>a &lt;b></p><pre>&lt;b></pre>\
+             <p><a href=\"/a_b?c&amp;d\" title=\"&lt;\">e</a></p></details>"
+                .into(),
+            "<details>\n\na &lt;b&gt;\n\n```\n<b>\n```\n\n\
+             <a href=\"/a_b?c&amp;d\" title=\"&lt;\">e</a>\n\n</details>\n",
+        ),
+    ] {
+        let markdown = mdream(&html);
+        assert_eq!(markdown, expected);
+        let page = mkconvert::convert_page(&html, HtmlEngine::Mdream, &options).unwrap();
+        assert_eq!(page.markdown, markdown);
+        for engine in MarkdownEngine::ALL {
+            let html = render(&markdown, *engine, &gfm).html;
+            assert!(!html.contains("<b"), "{engine}: {html}");
+        }
+    }
+    // At a blank line, the HTML would end in the middle of the tag, and at the next `"` its title.
+    let link = "<a href=\"/a\" title=\"b\n\n- c\">d</a><a href=\"/ e=1 \">f</a>";
+    let markdown = mdream(&format!("<dl><dd>{link}</dd></dl>"));
+    let links = "<a href=\"/a\" title=\"b&#10;&#10;- c\">d</a><a href=\"/ e=1\">f</a>";
+    assert_eq!(markdown, format!("<dl><dd>{links}</dd>\n</dl>\n"));
+    let quoted = mdream(&format!(
+        "<blockquote><dl><dd>{link}</dd></dl></blockquote>"
+    ));
+    assert_eq!(quoted, format!("> <dl><dd>{links}</dd>\n> </dl>\n"));
+    // Without the first rule, the code would start after the second one.
+    let markdown = mdream("<hr><pre>a\n---\n&lt;b></pre>");
+    assert_eq!(markdown, "***\n\n```\na\n---\n<b>\n```\n");
+    assert_eq!(mdream("<hr>a"), "---\n\na\n");
+    // htmd has a few such cases, too.
+    let html = "<table><code>~~~<table><code>&lt;b>";
+    assert!(!htmd(html, &options).contains("<b>"));
+    let mut faithful = options.clone();
+    faithful.htmd.translation_mode = TranslationMode::Faithful;
+    let html = format!("<details>{image}</details>");
+    let markdown = to_markdown(&html, HtmlEngine::Mdream, &faithful).unwrap();
+    assert_eq!(markdown, mdream(&html));
+    // The other way round: Markdown is read in the middle of a line.
+    let markdown =
+        mdream("a<dt>[b](javascript:c) [d](/e)</dt><p><a href=\"javascript:f\">g</a></p>");
+    assert!(
+        markdown.contains("&#91;b](javascript:c) [d](/e)"),
+        "{markdown}"
+    );
+    assert!(markdown.contains("[g](javascript:f)"), "{markdown}");
+}

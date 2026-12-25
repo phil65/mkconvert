@@ -25,6 +25,8 @@ What still differs between the engines, although the options are the same.
 - htmd drops strikethrough and table alignment.
 - htmd refuses HTML that is nested more than 512 levels deep. mdream converts it, but drops text
   below about 500 levels.
+- mdream keeps some elements as HTML, e.g. `<details>` and `<dl>`. Where text in them would become a tag,
+  its `<` is written as `&lt;`.
 - `extract_headings` and `extract_title` read HTML up to where it is nested more than 512 levels deep.
 - The limit of 512 levels also applies to unclosed elements like `<b>` that a parser repeats in
   every paragraph.

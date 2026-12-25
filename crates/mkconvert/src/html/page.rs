@@ -3,8 +3,8 @@
 use htmd::node::{Node, Tree};
 
 use super::{
+    finish,
     headings::{text, tree},
-    one_line_end,
 };
 use crate::{HtmlEngine, HtmlToMarkdownOptions, Result};
 
@@ -32,7 +32,7 @@ impl HtmlPage {
 
     fn new(markdown: String, tree: Option<&Tree>) -> Self {
         let mut page = Self {
-            markdown: one_line_end(markdown),
+            markdown,
             ..Self::default()
         };
         let Some(tree) = tree else {
@@ -101,5 +101,6 @@ pub fn convert_page(
             (markdown, Some(tree))
         }
     };
+    let markdown = finish(markdown, engine, options);
     Ok(HtmlPage::new(markdown, tree.as_ref()))
 }

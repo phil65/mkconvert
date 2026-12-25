@@ -1,7 +1,8 @@
 //! Properties that hold for any Markdown.
 
 use mkconvert::{
-    Event, FormatOptions, MarkdownEngine, MarkdownOptions, Span, events, format_markdown, render,
+    Event, FormatOptions, HtmlEngine, HtmlToMarkdownOptions, MarkdownEngine, MarkdownOptions, Span,
+    events, format_markdown, render, to_markdown,
 };
 use proptest::prelude::*;
 
@@ -115,6 +116,91 @@ fn item_with_html() -> impl Strategy<Value = String> {
     })
 }
 
+/// HTML with text that looks like the tag `<x9>` or a comment.
+fn html() -> impl Strategy<Value = String> {
+    let piece = prop::sample::select(vec![
+        "&lt;x9&gt;",
+        "&lt;x9 a_b=1",
+        "&lt;/x9&gt;",
+        "&lt;!--x9",
+        "<img src=u alt='&lt;x9&gt;'>",
+        "<img src='&lt;x9&gt;' title='&lt;x9&gt;'>",
+        "<a href='&lt;x9&gt;'>",
+        "<a href=u>",
+        "</a>",
+        "<details>",
+        "</details>",
+        "<summary>",
+        "<dl>",
+        "<dt>",
+        "<dd>",
+        "</dd>",
+        "</dl>",
+        "<address>",
+        "<sup>",
+        "</sup>",
+        "<u>",
+        "<br>",
+        "<hr>",
+        "<p>",
+        "</p>",
+        "<table>",
+        "<tr>",
+        "<td>",
+        "</table>",
+        "<ul>",
+        "<li>",
+        "</ul>",
+        "<blockquote>",
+        "<h2>",
+        "</h2>",
+        "<b>",
+        "</b>",
+        "<code>",
+        "</code>",
+        "<kbd>",
+        "</kbd>",
+        "<pre>",
+        "</pre>",
+        "<code class='language-`'>",
+        "<span class='math math-inline'>",
+        "</span>",
+        "a",
+        " ",
+        "\n\n",
+        "&#10;&#10;",
+        "    ",
+        "`",
+        "```",
+        "~~~",
+        "$",
+        "|",
+        "\\",
+        "[",
+        "](u)",
+        "&gt; ",
+        "- ",
+    ]);
+    prop::collection::vec(piece, 0..15).prop_map(|pieces| pieces.concat())
+}
+
+/// Text of the page is text in the HTML that its Markdown gives.
+fn check_text(html: &str, engine: HtmlEngine) {
+    let markdown = to_markdown(html, engine, &HtmlToMarkdownOptions::default()).unwrap();
+    for options in [
+        MarkdownOptions::default(),
+        MarkdownOptions::gfm(),
+        everything(),
+    ] {
+        for engine in MarkdownEngine::ALL {
+            let html = render(&markdown, *engine, &options).html;
+            for tag in ["<x9", "</x9", "<!--x9"] {
+                assert!(!html.contains(tag), "{engine}: {markdown:?} {html:?}");
+            }
+        }
+    }
+}
+
 fn check_events(source: &str, engine: MarkdownEngine) {
     let options = everything();
     let events = events(source, engine, &options);
@@ -179,6 +265,16 @@ fn check_headings(source: &str, engine: MarkdownEngine) {
 }
 
 proptest! {
+    #[test]
+    fn mdream_keeps_text_as_text(html in html()) {
+        check_text(&html, HtmlEngine::Mdream);
+    }
+
+    #[test]
+    fn htmd_keeps_text_as_text(html in html()) {
+        check_text(&html, HtmlEngine::Htmd);
+    }
+
     #[test]
     fn comrak_events_are_consistent(source in markdown()) {
         check_events(&source, MarkdownEngine::Comrak);

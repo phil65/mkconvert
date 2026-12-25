@@ -16,7 +16,8 @@ Preview with `uvx zensical serve`.
 - `crates/mkconvert/`: the library.
   - `options`: `MarkdownOptions`, `HtmlToMarkdownOptions`, the engine enums, `unsupported()`.
   - `parse/{comrak,pulldown}`: per engine `render` (HTML + headings) and `events`.
-  - `html/{mdream,htmd}`: HTML → Markdown; `html/headings`: headings of any HTML; `html/page`:
+  - `html/{mdream,htmd}`: HTML → Markdown, with our own htmd handlers in `html/handlers`; `html/raw`:
+    text of a page is no HTML in the Markdown; `html/headings`: headings of any HTML; `html/page`:
     Markdown, title and `<meta>` of a page (Rust only, used by docler-rs).
   - `nesting`: which HTML is too deeply nested to be read by an HTML5 parser.
   - Cargo features `markdown`, `html`, `sanitize` gate whole modules; `options` is always there.

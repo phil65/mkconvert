@@ -15,8 +15,8 @@ categories = ["text-processing", "parser-implementations"]
 default = ["markdown", "html", "sanitize"]
 # Markdown → HTML, events, formatting, heading ids (comrak, pulldown-cmark)
 markdown = ["dep:comrak", "dep:pulldown-cmark"]
-# HTML → Markdown, headings and metadata of HTML (mdream, htmd)
-html = ["dep:mdream", "dep:htmd", "dep:html5ever"]
+# HTML → Markdown, headings and metadata of HTML (mdream, htmd; pulldown-cmark reads what they wrote)
+html = ["dep:mdream", "dep:htmd", "dep:html5ever", "dep:pulldown-cmark"]
 # Cleaning HTML (ammonia)
 sanitize = ["dep:ammonia", "dep:html5ever"]
 
