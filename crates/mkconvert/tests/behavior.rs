@@ -1,7 +1,7 @@
 //! What mkconvert promises on top of the engines.
 
 use mkconvert::{
-    Error, Event, FormatOptions, HtmlEngine, HtmlToMarkdownOptions, MarkdownEngine,
+    CodeBlockStyle, Error, Event, FormatOptions, HtmlEngine, HtmlToMarkdownOptions, MarkdownEngine,
     MarkdownOptions, Tag, events, format_markdown, render, to_markdown,
 };
 
@@ -566,4 +566,42 @@ fn spans_are_inside_of_their_container() {
         found.unwrap().1.end
     };
     assert!(end(|t| matches!(t, Tag::ListItem)) <= end(|t| matches!(t, Tag::List { .. })));
+}
+
+fn htmd(html: &str, options: &HtmlToMarkdownOptions) -> String {
+    to_markdown(html, HtmlEngine::Htmd, options).unwrap()
+}
+
+#[test]
+fn htmd_makes_code_blocks_of_preformatted_text() {
+    for (html, expected) in [
+        (
+            "<pre>def f():\n    return 1\n\n# comment\n* x\n</pre><p>after</p>",
+            "```\ndef f():\n    return 1\n\n# comment\n* x\n```\n\nafter\n",
+        ),
+        // As in manual pages, which have it without a class.
+        (
+            "<pre class=\"x language-sh\"><b>ls</b> [<i>file</i>]<br>```</pre>",
+            "````sh\nls [file]\n```\n````\n",
+        ),
+        (
+            "<ul><li>a<pre><div>b</div><div>c</div></pre></li></ul>",
+            "- a\n\n  ```\n  b\n  c\n  ```\n",
+        ),
+        (
+            "<pre>a<script>b</script><nav>c</nav></pre><pre> </pre>",
+            "```\na\n```\n",
+        ),
+    ] {
+        let options = HtmlToMarkdownOptions {
+            skip_tags: vec!["NAV".to_owned()],
+            ..Default::default()
+        };
+        assert_eq!(htmd(html, &options), expected);
+    }
+    let options = HtmlToMarkdownOptions {
+        code_block_style: CodeBlockStyle::Indented,
+        ..Default::default()
+    };
+    assert_eq!(htmd("<pre>a\n  b</pre>", &options), "    a\n      b\n");
 }

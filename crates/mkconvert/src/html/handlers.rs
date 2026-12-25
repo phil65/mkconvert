@@ -1,0 +1,91 @@
+//! Own htmd handlers for elements that lose their meaning with htmd's.
+
+use htmd::Element;
+use htmd::element_handler::{HandlerResult, Handlers};
+use htmd::node::Node;
+use htmd::options::{CodeBlockFence, CodeBlockStyle, Options, TranslationMode as Mode};
+
+/// A `<pre>` is a code block, also without the `<code>` that htmd wants to see.
+///
+/// `skipped` are the elements whose text doesn't belong to the document.
+pub(super) fn pre(
+    skipped: &[&str],
+) -> impl Fn(&dyn Handlers, &Element<'_>) -> Option<HandlerResult> + use<> {
+    let skipped: Vec<String> = skipped.iter().map(ToString::to_string).collect();
+    move |handlers, element| {
+        let options = handlers.options();
+        let block = element.context.is_block() && !element.context.literal;
+        let children = element.node.children();
+        let code = children.iter().any(|n| n.tag_name() == Some("code"));
+        if options.translation_mode == Mode::Faithful || !block || code {
+            return handlers.fallback(element);
+        }
+        let mut text = String::new();
+        push_code(element.node, &skipped, &mut text);
+        if text.trim().is_empty() {
+            return handlers.fallback(element);
+        }
+        let code = text.strip_suffix('\n').unwrap_or(&text);
+        let block = code_block(code, language(element.node).as_deref(), options);
+        Some(format!("\n\n{block}\n\n").into())
+    }
+}
+
+/// The text in `node` as a browser shows it in a `<pre>`.
+fn push_code(node: &Node<'_>, skipped: &[String], text: &mut String) {
+    for child in node.children().iter() {
+        if let Some(part) = child.text() {
+            text.push_str(part.as_ref());
+        }
+        let Some(tag) = child.tag_name() else {
+            continue;
+        };
+        let block = matches!(tag, "div" | "p" | "li" | "tr");
+        match tag {
+            "br" => text.push('\n'),
+            "button" => {}
+            _ if skipped.iter().any(|name| name == tag) => {}
+            _ => {
+                if block {
+                    end_line(text);
+                }
+                push_code(&child, skipped, text);
+                if block {
+                    end_line(text);
+                }
+            }
+        }
+    }
+}
+
+fn end_line(text: &mut String) {
+    if !text.is_empty() && !text.ends_with('\n') {
+        text.push('\n');
+    }
+}
+
+/// From a class like `language-python`.
+fn language(pre: &Node<'_>) -> Option<String> {
+    let class = pre.attr("class")?;
+    let mut names = class.as_ref().split_ascii_whitespace();
+    let name = names.find_map(|name| name.strip_prefix("language-"))?;
+    Some(name.to_owned()).filter(|name| !name.is_empty())
+}
+
+fn code_block(code: &str, language: Option<&str>, options: &Options) -> String {
+    if options.code_block_style == CodeBlockStyle::Indented {
+        let lines: Vec<String> = code.lines().map(|line| format!("    {line}")).collect();
+        return lines.join("\n");
+    }
+    let marker = match options.code_block_fence {
+        CodeBlockFence::Tildes => '~',
+        CodeBlockFence::Backticks => '`',
+    };
+    let longest = code
+        .split(|c| c != marker)
+        .map(str::len)
+        .max()
+        .unwrap_or_default();
+    let fence = String::from(marker).repeat(3.max(longest + 1));
+    format!("{fence}{}\n{code}\n{fence}", language.unwrap_or_default())
+}

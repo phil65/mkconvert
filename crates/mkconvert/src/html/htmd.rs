@@ -9,6 +9,7 @@ use htmd::options::{
     Options, TranslationMode as HtmdTranslationMode,
 };
 
+use super::handlers;
 use crate::{
     CodeBlockStyle, CodeFence, Error, HeadingStyle, HrStyle, HtmlToMarkdownOptions, LineBreak,
     LinkReferenceStyle, LinkStyle, ListMarker, Result, TranslationMode,
@@ -84,6 +85,7 @@ fn converter(o: &HtmlToMarkdownOptions) -> HtmlToMarkdown {
     tags.extend(INVISIBLE);
     HtmlToMarkdown::builder()
         .options(options)
+        .add_handler(vec!["pre"], handlers::pre(&tags))
         .skip_tags(tags)
         .build()
 }
