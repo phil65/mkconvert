@@ -15,6 +15,7 @@ ammonia = "4.2"
 clap = { version = "4", features = ["derive"] }
 comrak = { version = "1.4", default-features = false, features = ["attributes"] }
 htmd = "0.8"
+html5ever = "0.40"
 mdream = "2.3"
 proptest = "1"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }

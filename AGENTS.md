@@ -18,6 +18,7 @@ Preview with `uvx zensical serve`.
   - `parse/{comrak,pulldown}`: per engine `render` (HTML + headings) and `events`.
   - `html/{mdream,htmd}`: HTML → Markdown; `html/headings`: headings of any HTML; `html/page`:
     Markdown, title and `<meta>` of a page (Rust only, used by docler-rs).
+  - `nesting`: which HTML is too deeply nested to be read by an HTML5 parser.
   - Cargo features `markdown`, `html`, `sanitize` gate whole modules; `options` is always there.
   - `event` (event model, byte → character offsets), `slug` (GitHub ids), `format`, `sanitize`,
     `front_matter`.
@@ -61,7 +62,8 @@ option is missing).
   `docs/quirks.md`. Ids are set on the tree / event stream before rendering, never in the HTML.
 - **Options an engine lacks are reported by `unsupported()`**, not silently dropped.
 - **No recursion over documents**: use `traverse()` / `find()`. Untrusted input must not overflow the
-  stack, which aborts the whole process. htmd recurses itself, hence `MAX_DEPTH` in `html/htmd.rs`.
+  stack, which aborts the whole process. htmd recurses itself, hence the limit in `nesting`,
+  which every HTML5 parser here needs, as its time grows with the square of the depth.
 - **The Python package has no dependencies**, and its options stay usable as pydantic submodels
   through `__pydantic_config__` (`tests/test_options.py`).
 - comrak only renders attributes from the tree if raw HTML is allowed: headings go through

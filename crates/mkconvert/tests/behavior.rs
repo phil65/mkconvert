@@ -539,6 +539,19 @@ fn pages_have_markdown_title_and_meta() {
     }
 }
 
+/// Without a limit while parsing, this would take many minutes.
+#[test]
+fn unclosed_tags_end_in_an_error() {
+    let options = HtmlToMarkdownOptions::default();
+    let html = "<title>T</title><h1>H</h1>".to_owned() + &"<b><i>x</p>".repeat(200_000);
+    let error = to_markdown(&html, HtmlEngine::Htmd, &options).unwrap_err();
+    assert!(matches!(error, Error::TooDeep { limit: 512 }), "{error}");
+    assert!(mkconvert::convert_page(&html, HtmlEngine::Htmd, &options).is_err());
+    let page = mkconvert::convert_page(&html, HtmlEngine::Mdream, &options).unwrap();
+    assert_eq!(page.title.as_deref(), Some("T"));
+    assert_eq!(mkconvert::extract_title(&html).as_deref(), Some("H"));
+}
+
 #[test]
 fn deep_pages_are_converted_or_an_error() {
     let deep = "<svg>".to_owned() + &"<g>".repeat(5_000) + &"<title>a</title>".repeat(100);

@@ -1,17 +1,19 @@
 //! Reading headings from any HTML.
 
 use htmd::HtmlToMarkdown;
-use htmd::node::Node;
+use htmd::node::{Node, Tree};
 
 use crate::Heading;
+use crate::nesting::{self, Kind};
 
 /// All `<h1>` to `<h6>` of `html` in document order, with an HTML5 parser.
 ///
 /// The headings of rendered Markdown are in [`Document::headings`](crate::Document::headings).
+/// Those after elements nested more than 512 levels deep are left out.
 #[must_use]
 pub fn extract_headings(html: &str) -> Vec<Heading> {
-    let Ok(tree) = HtmlToMarkdown::new().html_to_tree(html) else {
-        return Vec::new(); // reading from memory does not fail
+    let Some(tree) = tree(html) else {
+        return Vec::new();
     };
     let mut headings = Vec::new();
     // `find` visits every node in document order.
@@ -33,6 +35,13 @@ pub fn extract_headings(html: &str) -> Vec<Heading> {
 pub fn extract_title(html: &str) -> Option<String> {
     let headings = extract_headings(html);
     headings.into_iter().find(|h| h.level == 1).map(|h| h.text)
+}
+
+/// `html` as an HTML5 parser reads it, up to where that would take very long.
+pub(super) fn tree(html: &str) -> Option<Tree> {
+    let html = nesting::readable(html, Kind::Document);
+    // Reading from memory does not fail.
+    HtmlToMarkdown::new().html_to_tree(html).ok()
 }
 
 fn heading_level(node: &Node<'_>) -> Option<u8> {
@@ -70,5 +79,14 @@ mod tests {
         assert_eq!(headings[1].id.as_deref(), Some("x"));
         assert_eq!(extract_title(html).as_deref(), Some("A b& c"));
         assert_eq!(extract_title("<p>x</p>"), None);
+    }
+
+    #[test]
+    fn headings_are_read_up_to_the_limit() {
+        let html = format!("<h1>a</h1>{}<h2>b</h2>", "<div>".repeat(100_000));
+        let headings = extract_headings(&html);
+        assert_eq!(headings.len(), 1);
+        assert_eq!(headings[0].text, "a");
+        assert_eq!(extract_title(&html).as_deref(), Some("a"));
     }
 }

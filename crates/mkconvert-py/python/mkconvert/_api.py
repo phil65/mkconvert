@@ -209,6 +209,8 @@ def sanitize(
     `id_prefix`. `MarkdownOptions.heading_id_prefix` is not enough: it leaves out the ids in raw
     HTML and those of footnotes.
 
+    HTML with elements nested more than 512 levels deep is escaped instead: its source is shown.
+
     Args:
         html: HTML to clean.
         preset: `"default"` drops ids, classes and checkboxes. `"markdown"` keeps what the
@@ -237,7 +239,8 @@ def sanitize(
 def extract_headings(html: str) -> list[TocEntry]:
     """All `<h1>` .. `<h6>` of any HTML in document order, as a flat list.
 
-    The headings of rendered Markdown are in `Document.headings`.
+    The headings of rendered Markdown are in `Document.headings`. Those after elements nested more
+    than 512 levels deep are left out.
     """
     return list(_headings(_mkconvert.extract_headings(html)))
 

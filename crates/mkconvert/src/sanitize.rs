@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use ammonia::Builder;
 
+use crate::nesting::{self, Kind};
 use crate::options::named_enum;
 
 named_enum! {
@@ -82,8 +83,18 @@ const MARKDOWN_ATTRIBUTES: [(&str, &[&str]); 11] = [
 /// Ids can shadow global JavaScript names (DOM clobbering). [`SanitizePreset::Default`] drops them;
 /// if you keep them, set [`SanitizeOptions::id_prefix`]. The `heading_id_prefix` of the Markdown
 /// options is not enough: it leaves out the ids in raw HTML and those of footnotes.
+///
+/// HTML with elements nested more than 512 levels deep is not cleaned, but escaped, so that its source
+/// is shown. The same goes for hundreds of unclosed elements that a parser would repeat in every
+/// paragraph.
 #[must_use]
 pub fn sanitize(html: &str, options: &SanitizeOptions) -> String {
+    if nesting::is_excessive(html, Kind::Fragment) {
+        return html
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;");
+    }
     let mut builder = Builder::default();
     if options.preset == SanitizePreset::Markdown {
         builder.add_tags(MARKDOWN_TAGS);
@@ -234,6 +245,29 @@ mod tests {
         }
         let html = sanitize(html, &SanitizeOptions::default());
         assert!(html.contains("rel=\"noopener noreferrer\""), "{html}");
+    }
+
+    #[test]
+    fn excessive_nesting_is_escaped() {
+        let nested = |open: &str, close: &str, depth| {
+            format!("{}a &amp; b{}", open.repeat(depth), close.repeat(depth))
+        };
+        for (open, close) in [
+            ("<blockquote>", "</blockquote>"),
+            ("<div>", ""),
+            ("<p><table><td></p>", ""),
+        ] {
+            assert!(markdown(&nested(open, close, 100)).contains('<'), "{open}");
+            let html = nested(open, close, 100_000);
+            let clean = markdown(&html);
+            assert!(!clean.contains('<'), "{open}");
+            assert!(clean.contains("a &amp;amp; b"), "{open}");
+        }
+        // Each paragraph would get all of the `<b>` before it.
+        let html: String = (0..20_000).map(|i| format!("<p><b id=\"{i}\">x")).collect();
+        assert!(!markdown(&html).contains('<'));
+        let html = format!("{}{}", "<b title=x>".repeat(3), "<p>x".repeat(50_000));
+        assert!(markdown(&html).starts_with("<b title=\"x\">"));
     }
 
     #[test]

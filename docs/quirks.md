@@ -25,8 +25,13 @@ What still differs between the engines, although the options are the same.
 - htmd drops strikethrough and table alignment.
 - htmd refuses HTML that is nested more than 512 levels deep. mdream converts it, but drops text
   below about 500 levels.
-- htmd's parser gets slow on deeply nested HTML: 1 MB of nothing but nested `<div>` took over a
-  minute. Limit the size of untrusted input, or use mdream.
+- `extract_headings` and `extract_title` read HTML up to where it is nested more than 512 levels deep.
+- The limit of 512 levels also applies to unclosed elements like `<b>` that a parser repeats in
+  every paragraph.
+
+## Sanitizing
+
+- HTML that is nested more than 512 levels deep is escaped instead of cleaned: its source is shown.
 
 ## Formatting
 

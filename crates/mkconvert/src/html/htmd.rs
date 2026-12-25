@@ -9,24 +9,24 @@ use htmd::options::{
     Options, TranslationMode as HtmdTranslationMode,
 };
 
+use crate::nesting::{self, Kind, MAX_DEPTH};
 use crate::{
     CodeBlockStyle, CodeFence, Error, HeadingStyle, HrStyle, HtmlToMarkdownOptions, LineBreak,
     LinkReferenceStyle, LinkStyle, ListMarker, Result, TranslationMode,
 };
 
-/// The deepest nesting that is converted; browsers stop at 512, too. htmd recurses into elements:
-/// without a limit a few thousand levels overflow the stack, which aborts the process.
-pub(super) const MAX_DEPTH: usize = 512;
-
 /// Never part of the text.
 const INVISIBLE: [&str; 5] = ["head", "script", "style", "template", "noscript"];
 
 pub(super) fn convert(html: &str, o: &HtmlToMarkdownOptions) -> Result<String> {
-    converter(o).convert(html).map_err(error)
+    Ok(convert_with_tree(html, o)?.0)
 }
 
 /// The Markdown and the tree it was made from.
 pub(super) fn convert_with_tree(html: &str, o: &HtmlToMarkdownOptions) -> Result<(String, Tree)> {
+    if nesting::is_excessive(html, Kind::Document) {
+        return Err(Error::TooDeep { limit: MAX_DEPTH });
+    }
     let converter = converter(o);
     let tree = converter.html_to_tree(html)?;
     Ok((converter.convert(&tree).map_err(error)?, tree))
@@ -76,6 +76,8 @@ fn converter(o: &HtmlToMarkdownOptions) -> HtmlToMarkdown {
         pad_table_cells: o.htmd.pad_table_cells,
         ul_bullet_spacing: o.htmd.ul_bullet_spacing,
         ol_number_spacing: o.htmd.ol_number_spacing,
+        // htmd recurses into elements: without a limit a few thousand levels overflow the stack,
+        // which aborts the process.
         nesting_depth_limit: NestingDepthLimit::Error(MAX_DEPTH),
         ..Options::default()
     };
