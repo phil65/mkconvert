@@ -27,8 +27,9 @@ impl Default for FormatOptions {
 /// Normalize Markdown: list markers, emphasis, code fences, table pipes.
 ///
 /// `options` says which syntax to recognize, so that e.g. tables stay tables; the options that
-/// only change the HTML are ignored. A leading front matter block is kept as it is. A list
-/// directly before another list or an indented block is closed with `<!-- end list -->`.
+/// only change the HTML are ignored. A leading front matter block is kept as it is. Line ends
+/// are `\n`, there too. A list directly before another list or an indented block is closed with
+/// `<!-- end list -->`.
 ///
 /// ```
 /// use mkconvert::{FormatOptions, MarkdownOptions, format_markdown};
@@ -44,7 +45,10 @@ pub fn format_markdown(text: &str, options: &MarkdownOptions, format: FormatOpti
     if options.front_matter
         && let (Some(_), rest) = split_front_matter(text)
     {
-        head = format!("{}\n", text[..text.len() - rest.len()].trim_end());
+        head = text[..text.len() - rest.len()]
+            .trim_end()
+            .replace("\r\n", "\n")
+            + "\n";
         body = rest;
         if body.trim().is_empty() {
             return head;

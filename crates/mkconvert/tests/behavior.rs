@@ -233,6 +233,17 @@ fn formatting_keeps_html_of_tasks() {
     }
 }
 
+#[test]
+fn formatting_writes_one_kind_of_line_end() {
+    let format =
+        |text| format_markdown(text, &MarkdownOptions::default(), FormatOptions::default());
+    assert_eq!(
+        format("---\r\na: 1\r\n---\r\n# Hi\r\n"),
+        "---\na: 1\n---\n\n# Hi\n"
+    );
+    assert_eq!(format("---\r\na: 1\r\n---\r\n"), "---\na: 1\n---\n");
+}
+
 /// The events without their spans.
 fn plain_events(source: &str, engine: MarkdownEngine, options: &MarkdownOptions) -> Vec<Event> {
     let events = events(source, engine, options);
