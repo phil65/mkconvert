@@ -86,7 +86,7 @@ const MARKDOWN_ATTRIBUTES: [(&str, &[&str]); 11] = [
 ///
 /// HTML with elements nested more than 512 levels deep is not cleaned, but escaped, so that its source
 /// is shown. The same goes for hundreds of unclosed elements that a parser would repeat in every
-/// paragraph.
+/// paragraph, for a tag with thousands of attributes, and for hundreds of kilobytes of `&`.
 #[must_use]
 pub fn sanitize(html: &str, options: &SanitizeOptions) -> String {
     if nesting::is_excessive(html, Kind::Fragment) {

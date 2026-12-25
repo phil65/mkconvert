@@ -210,6 +210,7 @@ def sanitize(
     HTML and those of footnotes.
 
     HTML with elements nested more than 512 levels deep is escaped instead: its source is shown.
+    So is HTML that would take very long for other reasons, e.g. a tag with thousands of attributes.
 
     Args:
         html: HTML to clean.

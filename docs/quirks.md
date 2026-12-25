@@ -29,11 +29,13 @@ What still differs between the engines, although the options are the same.
   its `<` is written as `&lt;`.
 - `extract_headings` and `extract_title` read HTML up to where it is nested more than 512 levels deep.
 - The limit of 512 levels also applies to unclosed elements like `<b>` that a parser repeats in
-  every paragraph.
+  every paragraph. HTML with a tag that has more than 2000 attributes is treated the same.
 
 ## Sanitizing
 
 - HTML that is nested more than 512 levels deep is escaped instead of cleaned: its source is shown.
+  The same goes for a tag with more than 2000 attributes, and for a single text of several hundred
+  kilobytes that is full of `&`.
 
 ## Formatting
 
