@@ -1,8 +1,9 @@
 //! What mkconvert promises on top of the engines.
 
 use mkconvert::{
-    CodeBlockStyle, Error, Event, FormatOptions, HeadingStyle, HtmlEngine, HtmlToMarkdownOptions,
-    LineBreak, MarkdownEngine, MarkdownOptions, Tag, events, format_markdown, render, to_markdown,
+    CodeBlockStyle, CodeFence, Error, Event, FormatOptions, HeadingStyle, HtmlEngine,
+    HtmlToMarkdownOptions, LineBreak, MarkdownEngine, MarkdownOptions, Tag, TranslationMode,
+    events, format_markdown, render, to_markdown,
 };
 
 fn html(source: &str, options: &MarkdownOptions) -> [String; 2] {
@@ -574,6 +575,19 @@ fn pages_have_markdown_title_and_meta() {
     }
 }
 
+/// Without a limit while parsing, this would take many minutes.
+#[test]
+fn unclosed_tags_end_in_an_error() {
+    let options = HtmlToMarkdownOptions::default();
+    let html = "<title>T</title><h1>H</h1>".to_owned() + &"<b><i>x</p>".repeat(200_000);
+    let error = to_markdown(&html, HtmlEngine::Htmd, &options).unwrap_err();
+    assert!(matches!(error, Error::TooDeep { limit: 512 }), "{error}");
+    assert!(mkconvert::convert_page(&html, HtmlEngine::Htmd, &options).is_err());
+    let page = mkconvert::convert_page(&html, HtmlEngine::Mdream, &options).unwrap();
+    assert_eq!(page.title.as_deref(), Some("T"));
+    assert_eq!(mkconvert::extract_title(&html).as_deref(), Some("H"));
+}
+
 #[test]
 fn deep_pages_are_converted_or_an_error() {
     let deep = "<svg>".to_owned() + &"<g>".repeat(5_000) + &"<title>a</title>".repeat(100);
@@ -739,4 +753,260 @@ fn htmd_keeps_headings_on_one_line() {
         htmd(html, &options),
         "Part 1\\\nTitle\n=============\n\n### a<br>**b<br>c**\n\nd\\\ne\n"
     );
+}
+
+#[test]
+fn htmd_converts_nested_elements_once() {
+    let mut options = HtmlToMarkdownOptions::default();
+    let depth = 60; // twice the work per level would never end
+    let html = format!(
+        "{}a{}",
+        "<table><caption>".repeat(depth),
+        "</caption><thead></thead></table>".repeat(depth)
+    );
+    assert_eq!(htmd(&html, &options), "a\n");
+    options.htmd.translation_mode = TranslationMode::Faithful;
+    let html = format!("{}a{}", "<b><i>".repeat(depth), "</i></b>".repeat(depth));
+    assert!(htmd(&html, &options).contains("<b>*a*</b>"));
+    for (html, expected) in [
+        ("x <b>a <i>b</i>c </b>d", "x **a *b*c** d\n"),
+        (
+            "<em>(a)</em><b></b><i>\u{1F600}</i>",
+            "<em>(a)</em><b></b><i>\u{1F600}</i>\n",
+        ),
+        (
+            "<strong class=\"x\">a</strong>",
+            "<strong class=\"x\">a</strong>\n",
+        ),
+    ] {
+        assert_eq!(htmd(html, &options), expected);
+    }
+}
+
+#[test]
+fn htmd_keeps_preformatted_text_literal_everywhere() {
+    let options = HtmlToMarkdownOptions::default();
+    let tildes = HtmlToMarkdownOptions {
+        code_fence: CodeFence::Tildes,
+        ..Default::default()
+    };
+    let indented = HtmlToMarkdownOptions {
+        code_block_style: CodeBlockStyle::Indented,
+        ..Default::default()
+    };
+    // Also in cells of a layout table, as Sphinx uses it for line numbers.
+    let html = "<table><tr><td><pre>1\n2</pre></td><td><pre>a *b*\n&lt;c></pre></td></tr></table>";
+    for options in [&options, &tildes, &indented] {
+        assert_eq!(
+            htmd(html, options),
+            "```\n1\n2\n```\n\n```\na *b*\n<c>\n```\n"
+        );
+    }
+    let html = "<table><tr><th>a</th></tr><tr><td><pre><code class=\"language-x\">*b*|\n&lt;c>\
+                </code></pre></td></tr></table>";
+    for options in [&options, &tildes, &indented] {
+        let markdown = htmd(html, options);
+        assert!(markdown.contains("| ``` *b*\\| <c> ``` |"), "{markdown}");
+    }
+    for (html, expected) in [
+        ("<h2><pre>*a*\n&lt;b></pre></h2>", "## `*a* <b>`\n"),
+        (
+            "<a href=\"/u\"><pre>a\n`b`</pre></a>",
+            "[`` a `b` ``](/u)\n",
+        ),
+        ("<b>a<pre>&lt;b></pre></b>", "**a `<b>`**\n"),
+        ("a<span><pre>b</pre></span>c", "a\n\n```\nb\n```\n\nc\n"),
+        ("a<span>\n b\n</span>c", "a b c\n"),
+        ("<pre class=\"language-`x\">a</pre>", "```\na\n```\n"),
+        ("<pre><button>*a*</button></pre>b", "b\n"),
+        (
+            "<span class=\"math math-inline\">a &lt;b &lt; c</span>",
+            "$a < b < c$\n",
+        ),
+        (
+            "<span class=\"math math-inline\">[a](b)</span>",
+            "$[a] (b)$\n",
+        ),
+    ] {
+        assert_eq!(htmd(html, &options), expected);
+    }
+    // Indented text at the start or the end of a list item is a paragraph.
+    for (html, expected) in [
+        ("<ul><li><pre>a</pre></li></ul>", "- ```\n  a\n  ```\n"),
+        ("<ul><li>a<pre>b</pre></li></ul>", "- a\n\n      b\n"),
+        (
+            "<div><ol><li>a</li>\n</ol>\n</div> <pre>b</pre><p>c</p><pre>d</pre>",
+            "1. a\n\n```\nb\n```\n\nc\n\n    d\n",
+        ),
+    ] {
+        assert_eq!(htmd(html, &indented), expected);
+    }
+}
+
+#[test]
+fn text_stays_out_of_the_html() {
+    let options = HtmlToMarkdownOptions::default();
+    let mdream = |html: &str| to_markdown(html, HtmlEngine::Mdream, &options).unwrap();
+    let gfm = MarkdownOptions::gfm();
+    let image = "<img alt=\"&lt;b x_y=1>\" src=\"/u\">";
+    for (html, expected) in [
+        // The backslash of `\<` has no meaning in an HTML block.
+        (
+            format!("<details>{image}</details>"),
+            "<details>![&lt;b x_y=1>](/u)</details>\n",
+        ),
+        (
+            format!("<dl><dt>T</dt><dd>{image}</dd></dl>"),
+            "<dl><dt>T</dt>\n<dd>![&lt;b x_y=1>](/u)</dd>\n</dl>\n",
+        ),
+        ("<sup><br>&lt;b></sup>".into(), "<sup>  \n&lt;b></sup>\n"),
+        // No code is code there either.
+        (
+            "<sup><br><code>&lt;b></code></sup>".into(),
+            "<sup>  \n`&lt;b>`</sup>\n",
+        ),
+        ("<td><hr>&lt;b></td>".into(), "<hr>&lt;b>\n"),
+        // Python-Markdown doesn't know it anywhere.
+        (
+            format!("<p>{image} &lt;b> <code>&lt;b></code> 1 &lt; 2 &lt;3</p>"),
+            "![&lt;b x_y=1>](/u) &lt;b> `<b>` 1 < 2 <3\n",
+        ),
+        // Bare URLs that become links go up to the next space or `<`.
+        (
+            "<p>https://e.org&lt;b> https://e.org<code>&lt;b></code> <code>&lt;b></code></p>"
+                .into(),
+            "https://e.org&lt;b> https://e.org `<b>` `<b>`\n",
+        ),
+        (
+            "<p><a href=\"https://e.org\">a</a>、<code>&lt;b></code></p>".into(),
+            "[a](https://e.org)、`<b>`\n",
+        ),
+        ("<pre>a\\&lt;b></pre>".into(), "```\na\\<b>\n```\n"),
+        (
+            "<details><p>a &lt;b></p><pre>&lt;b></pre>\
+             <p><a href=\"/a_b?c&amp;d\" title=\"&lt;\">e</a></p></details>"
+                .into(),
+            "<details>\n\na &lt;b&gt;\n\n```\n<b>\n```\n\n\
+             <a href=\"/a_b?c&amp;d\" title=\"&lt;\">e</a>\n\n</details>\n",
+        ),
+    ] {
+        let markdown = mdream(&html);
+        assert_eq!(markdown, expected);
+        let page = mkconvert::convert_page(&html, HtmlEngine::Mdream, &options).unwrap();
+        assert_eq!(page.markdown, markdown);
+        for engine in MarkdownEngine::ALL {
+            let html = render(&markdown, *engine, &gfm).html;
+            assert!(!html.contains("<b"), "{engine}: {html}");
+        }
+    }
+    // At a blank line, the HTML would end in the middle of the tag, and at the next `"` its title.
+    let link = "<a href=\"/a\" title=\"b\n\n- c\">d</a><a href=\"/ e=1 \">f</a>";
+    let markdown = mdream(&format!("<dl><dd>{link}</dd></dl>"));
+    let links = "<a href=\"/a\" title=\"b&#10;&#10;- c\">d</a><a href=\"/ e=1\">f</a>";
+    assert_eq!(markdown, format!("<dl><dd>{links}</dd>\n</dl>\n"));
+    let quoted = mdream(&format!(
+        "<blockquote><dl><dd>{link}</dd></dl></blockquote>"
+    ));
+    assert_eq!(quoted, format!("> <dl><dd>{links}</dd>\n> </dl>\n"));
+    // Without the first rule, the code would start after the second one.
+    let markdown = mdream("<hr><pre>a\n---\n&lt;b></pre>");
+    assert_eq!(markdown, "***\n\n```\na\n---\n<b>\n```\n");
+    assert_eq!(mdream("<hr>a"), "---\n\na\n");
+    // htmd has a few such cases, too.
+    let html = "<table><code>~~~<table><code>&lt;b>";
+    assert!(!htmd(html, &options).contains("<b>"));
+    let mut faithful = options.clone();
+    faithful.htmd.translation_mode = TranslationMode::Faithful;
+    let html = format!("<details>{image}</details>");
+    let markdown = to_markdown(&html, HtmlEngine::Mdream, &faithful).unwrap();
+    assert_eq!(markdown, mdream(&html));
+    // The other way round: Markdown is read in the middle of a line.
+    let markdown =
+        mdream("a<dt>[b](javascript:c) [d](/e)</dt><p><a href=\"javascript:f\">g</a></p>");
+    assert!(
+        markdown.contains("&#91;b](javascript:c) [d](/e)"),
+        "{markdown}"
+    );
+    assert!(markdown.contains("[g](javascript:f)"), "{markdown}");
+}
+
+/// Tags of the page's text that have the name of one that mdream writes itself.
+#[test]
+fn known_tags_of_text_stay_text() {
+    let options = HtmlToMarkdownOptions::default();
+    let link = "&lt;a href=&quot;https://e.org&quot;>";
+    let image = format!("<img alt=\"&lt;h1>{link}\n&lt;h1>\" src=\"/u\">");
+    for (html, expected) in [
+        (
+            image.clone(),
+            "![&lt;h1>&lt;a href=\"https://e.org\">\n&lt;h1>](/u)\n",
+        ),
+        (
+            format!("<details>{image}</details>"),
+            "<details>![&lt;h1>&lt;a href=\"https://e.org\">\n&lt;h1>](/u)</details>\n",
+        ),
+        // The backslash is one of the page.
+        (
+            "<details>C:\\<br>a</details>".into(),
+            "<details>C:\\<br>a</details>\n",
+        ),
+    ] {
+        let markdown = to_markdown(&html, HtmlEngine::Mdream, &options).unwrap();
+        assert_eq!(markdown, expected);
+    }
+}
+
+/// `&#13;` is a line end for some parsers, and the next line has no `> ` then.
+#[test]
+fn a_carriage_return_is_no_line_end() {
+    let options = HtmlToMarkdownOptions::default();
+    let html = "<blockquote><pre>a&#13;&lt;b>\r\nc&#13;&#10;d</pre></blockquote>";
+    for engine in HtmlEngine::ALL {
+        let markdown = to_markdown(html, *engine, &options).unwrap();
+        assert!(!markdown.contains('\r'), "{markdown:?}");
+        for engine in MarkdownEngine::ALL {
+            let html = render(&markdown, *engine, &MarkdownOptions::default()).html;
+            assert!(!html.contains("<b>"), "{engine}: {html}");
+        }
+    }
+}
+
+/// Each level writes its `> ` again in front of every line.
+#[test]
+fn deep_quotes_and_lists_stay_small() {
+    let options = HtmlToMarkdownOptions::default();
+    for (open, close) in [
+        ("<blockquote>", "</blockquote>"),
+        ("<ul><li>", "</li></ul>"),
+        ("<ol><li>", "</li></ol>"),
+    ] {
+        let nested = |depth: usize| {
+            let html = format!("{}a<p>b</p>{}", open.repeat(depth), close.repeat(depth));
+            htmd(&html, &options)
+        };
+        assert!(nested(200).len() < nested(50).len() * 2, "{open}");
+        assert!(nested(200).contains("a\n"), "{open}");
+        assert!(nested(200).ends_with("b\n"), "{open}");
+    }
+    let quotes = htmd(
+        &"<blockquote>".repeat(50).replace("quote>", "quote>a"),
+        &options,
+    );
+    assert!(quotes.contains(&format!("{}a\n", "> ".repeat(50))));
+}
+
+#[test]
+fn cells_know_their_column() {
+    let source = "| a | b |\n|---|--:|\n| c | d |\n| e |\n";
+    let options = MarkdownOptions::gfm();
+    for engine in MarkdownEngine::ALL {
+        let aligned: Vec<_> = events(source, *engine, &options)
+            .into_iter()
+            .filter_map(|(event, _)| match event {
+                Event::Start(Tag::TableCell { align, .. }) => Some(align.is_some()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(aligned, [false, true].repeat(3), "{engine}");
+    }
 }

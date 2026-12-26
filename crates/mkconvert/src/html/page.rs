@@ -1,9 +1,11 @@
 //! Markdown and metadata of a whole HTML page.
 
-use htmd::HtmlToMarkdown;
 use htmd::node::{Node, Tree};
 
-use super::{Underscores, headings::text, one_line_end};
+use super::{
+    Underscores, finish,
+    headings::{text, tree},
+};
 use crate::{HtmlEngine, HtmlToMarkdownOptions, Result};
 
 /// An HTML page as Markdown, with what its `<head>` says about it.
@@ -28,10 +30,13 @@ impl HtmlPage {
         Some(content)
     }
 
-    fn new(markdown: String, tree: &Tree) -> Self {
+    fn new(markdown: String, tree: Option<&Tree>) -> Self {
         let mut page = Self {
-            markdown: one_line_end(markdown),
+            markdown,
             ..Self::default()
+        };
+        let Some(tree) = tree else {
+            return page;
         };
         // `find` visits every node in document order, without the inert content of `<template>`.
         tree.root().find(|node| {
@@ -67,7 +72,8 @@ fn collapse(text: &str) -> String {
 /// Convert an HTML page to Markdown and read its title and `<meta>` elements.
 ///
 /// They are read from an HTML5 parser's tree, the same for both engines. htmd makes the Markdown from
-/// that tree, too; mdream has its own parser, so that the page is parsed twice.
+/// that tree, too; mdream has its own parser, so that the page is parsed twice. What comes after
+/// elements nested more than 512 levels deep is not looked at for them.
 ///
 /// ```
 /// use mkconvert::{HtmlEngine, HtmlToMarkdownOptions, convert_page};
@@ -90,13 +96,16 @@ pub fn convert_page(
 ) -> Result<HtmlPage> {
     let hidden = Underscores::hide(html, options);
     let (markdown, tree) = match engine {
-        HtmlEngine::Mdream => {
-            let tree = HtmlToMarkdown::new().html_to_tree(&hidden.html)?;
-            (super::mdream::convert(&hidden.html, options), tree)
+        HtmlEngine::Mdream => (
+            super::mdream::convert(&hidden.html, options),
+            tree(&hidden.html),
+        ),
+        HtmlEngine::Htmd => {
+            let (markdown, tree) = super::htmd::convert_with_tree(&hidden.html, options)?;
+            (markdown, Some(tree))
         }
-        HtmlEngine::Htmd => super::htmd::convert_with_tree(&hidden.html, options)?,
     };
-    let mut page = HtmlPage::new(hidden.restore(markdown), &tree);
+    let mut page = HtmlPage::new(finish(markdown, &hidden, engine, options), tree.as_ref());
     page.title = page.title.map(|title| hidden.restore(title));
     for (name, content) in &mut page.meta {
         *name = hidden.restore(std::mem::take(name));

@@ -1,6 +1,6 @@
 //! Heading ids: GitHub's anchors, the same for every engine.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use comrak::Anchorizer;
 
@@ -24,6 +24,8 @@ pub fn github_slug(text: &str) -> String {
 pub(crate) struct SlugRegistry {
     prefix: String,
     used: HashSet<String>,
+    /// The next number to try, per id without a number.
+    next: HashMap<String, usize>,
 }
 
 impl SlugRegistry {
@@ -31,6 +33,7 @@ impl SlugRegistry {
         Self {
             prefix: prefix.to_owned(),
             used: HashSet::new(),
+            next: HashMap::new(),
         }
     }
 
@@ -42,12 +45,20 @@ impl SlugRegistry {
             self.prefix,
             if slug.is_empty() { "heading" } else { &slug }
         );
-        let mut id = base.clone();
-        let mut counter = 0;
-        while !self.used.insert(id.clone()) {
-            counter += 1;
-            id = format!("{base}-{counter}");
-        }
+        // Ids are never freed: all the numbers before the next one stay taken.
+        let mut number = self.next.get(&base).copied().unwrap_or(0);
+        let id = loop {
+            let id = if number == 0 {
+                base.clone()
+            } else {
+                format!("{base}-{number}")
+            };
+            number += 1;
+            if self.used.insert(id.clone()) {
+                break id;
+            }
+        };
+        self.next.insert(base, number);
         id
     }
 
@@ -88,5 +99,27 @@ mod tests {
         assert_eq!(ids.slug("!"), "h-heading");
         assert_eq!(ids.explicit("own"), "h-own");
         assert_eq!(ids.slug("own"), "h-own-1");
+    }
+
+    #[test]
+    fn numbers_skip_ids_in_use() {
+        let mut ids = SlugRegistry::new("");
+        assert_eq!(ids.slug("A 1"), "a-1");
+        assert_eq!(ids.explicit("a-3"), "a-3");
+        assert_eq!(ids.slug("A"), "a");
+        assert_eq!(ids.slug("A"), "a-2");
+        assert_eq!(ids.explicit("a-5"), "a-5");
+        assert_eq!(ids.slug("A"), "a-4");
+        assert_eq!(ids.slug("A"), "a-6");
+        assert_eq!(ids.slug("A 1"), "a-1-1");
+    }
+
+    #[test]
+    fn many_repeats() {
+        let mut ids = SlugRegistry::new("");
+        for _ in 0..100_000 {
+            ids.slug("");
+        }
+        assert_eq!(ids.slug(""), "heading-100000");
     }
 }

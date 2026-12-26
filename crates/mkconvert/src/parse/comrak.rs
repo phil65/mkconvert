@@ -184,6 +184,8 @@ pub(super) fn events(text: &str, o: &MarkdownOptions) -> Events {
     let mut events = Events::default();
     // Whether the body of the innermost table has started (tables don't nest) and its span.
     let mut body: Option<Span> = None;
+    // The number of the cell in its row.
+    let mut column = 0;
     // The checkbox of the item just started: it goes into the item's first paragraph, if any.
     let mut checkbox: Option<(Event, Span)> = None;
     for edge in root.traverse() {
@@ -226,9 +228,14 @@ pub(super) fn events(text: &str, o: &MarkdownOptions) -> Events {
             events.push(Event::Text(delimiter.to_string()), place);
             continue;
         }
-        let Some(tag) = tag(node, &data.value, o) else {
+        let Some(tag) = tag(node, &data.value, column, o) else {
             continue;
         };
+        match &data.value {
+            NodeValue::TableRow(_) => column = 0,
+            NodeValue::TableCell if !entering => column += 1,
+            _ => {}
+        }
         let is_paragraph = tag == Tag::Paragraph;
         if (!entering || !is_paragraph)
             && let Some((marker, span)) = checkbox.take()
@@ -316,8 +323,9 @@ fn leaf(value: &NodeValue, o: &MarkdownOptions) -> Option<Event> {
     })
 }
 
-/// The tag of a container; `None` for nodes without one, whose children still count.
-fn tag<'a>(node: Node<'a>, value: &NodeValue, o: &MarkdownOptions) -> Option<Tag> {
+/// The tag of a container; `None` for nodes without one, whose children still count. `column` is only
+/// for table cells.
+fn tag<'a>(node: Node<'a>, value: &NodeValue, column: usize, o: &MarkdownOptions) -> Option<Tag> {
     // As in the HTML.
     let url = |url: &str| {
         let dangerous = !o.raw_html && comrak::html::dangerous_url(url);
@@ -368,7 +376,7 @@ fn tag<'a>(node: Node<'a>, value: &NodeValue, o: &MarkdownOptions) -> Option<Tag
             alignments: table.alignments.iter().copied().map(alignment).collect(),
         },
         NodeValue::TableRow(_) => Tag::TableRow,
-        NodeValue::TableCell => table_cell(node),
+        NodeValue::TableCell => table_cell(node, column),
         NodeValue::FootnoteDefinition(definition) => Tag::FootnoteDefinition {
             label: definition.name.clone(),
         },
@@ -379,11 +387,10 @@ fn tag<'a>(node: Node<'a>, value: &NodeValue, o: &MarkdownOptions) -> Option<Tag
     })
 }
 
-fn table_cell<'a>(cell: Node<'a>) -> Tag {
+fn table_cell<'a>(cell: Node<'a>, column: usize) -> Tag {
     let row = cell.parent();
     let header =
         row.is_some_and(|row| matches!(&row.data().value, NodeValue::TableRow(r) if r.header));
-    let column = cell.preceding_siblings().count() - 1;
     let align = row.and_then(|row| row.parent()).and_then(|table| {
         let data = table.data();
         let NodeValue::Table(table) = &data.value else {

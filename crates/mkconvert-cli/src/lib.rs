@@ -1,6 +1,5 @@
 //! The `mkconvert` command line, shared by the binary and the Python package.
 
-use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Read, Write};
@@ -228,8 +227,7 @@ fn run(command: Command) -> Result<i32, String> {
                     &html,
                     &SanitizeOptions {
                         preset,
-                        extra_tags: Vec::new(),
-                        extra_attributes: HashMap::new(),
+                        ..SanitizeOptions::default()
                     },
                 );
             }

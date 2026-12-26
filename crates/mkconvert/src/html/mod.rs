@@ -5,6 +5,7 @@ mod headings;
 mod htmd;
 mod mdream;
 mod page;
+mod raw;
 mod underscores;
 
 pub use headings::{extract_headings, extract_title};
@@ -12,7 +13,7 @@ pub use page::{HtmlPage, convert_page};
 
 use underscores::Underscores;
 
-use crate::{HtmlEngine, HtmlToMarkdownOptions, Result};
+use crate::{HtmlEngine, HtmlToMarkdownOptions, Result, TranslationMode, split_front_matter};
 
 /// Convert HTML to Markdown.
 ///
@@ -40,11 +41,31 @@ pub fn to_markdown(
         HtmlEngine::Mdream => mdream::convert(&hidden.html, options),
         HtmlEngine::Htmd => htmd::convert(&hidden.html, options)?,
     };
-    Ok(one_line_end(hidden.restore(markdown)))
+    Ok(finish(markdown, &hidden, engine, options))
 }
 
-/// One line end after the text, whatever the engine does.
-fn one_line_end(mut markdown: String) -> String {
+/// What the engines don't do: text stays text, all line ends are `\n`, a rule at the start is not the
+/// start of front matter, and there is one line end after it.
+fn finish(
+    markdown: String,
+    hidden: &Underscores<'_>,
+    engine: HtmlEngine,
+    options: &HtmlToMarkdownOptions,
+) -> String {
+    let mut markdown = hidden.restore(markdown);
+    if markdown.contains('\r') {
+        // From `&#13;`. Alone it's a line end for some parsers, so that the next line would have
+        // no `> ` or indentation.
+        markdown = markdown.replace("\r\n", "\n").replace('\r', " ");
+    }
+    if split_front_matter(&markdown).0.is_some() {
+        markdown = markdown.replacen("---", "***", 1);
+    }
+    let keeps_html =
+        engine == HtmlEngine::Htmd && options.htmd.translation_mode == TranslationMode::Faithful;
+    if !keeps_html {
+        markdown = raw::escape_tags_of_text(markdown, engine);
+    }
     markdown.truncate(markdown.trim_end_matches(['\n', '\r']).len());
     if !markdown.is_empty() {
         markdown.push('\n');

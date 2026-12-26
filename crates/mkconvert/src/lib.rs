@@ -32,6 +32,8 @@ mod format;
 mod front_matter;
 #[cfg(feature = "html")]
 mod html;
+#[cfg(any(feature = "html", feature = "sanitize"))]
+mod nesting;
 mod options;
 #[cfg(feature = "markdown")]
 mod parse;

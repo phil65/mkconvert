@@ -15,15 +15,16 @@ categories = ["text-processing", "parser-implementations"]
 default = ["markdown", "html", "sanitize"]
 # Markdown → HTML, events, formatting, heading ids (comrak, pulldown-cmark)
 markdown = ["dep:comrak", "dep:pulldown-cmark"]
-# HTML → Markdown, headings and metadata of HTML (mdream, htmd)
-html = ["dep:mdream", "dep:htmd"]
+# HTML → Markdown, headings and metadata of HTML (mdream, htmd; pulldown-cmark reads what they wrote)
+html = ["dep:mdream", "dep:htmd", "dep:html5ever", "dep:pulldown-cmark"]
 # Cleaning HTML (ammonia)
-sanitize = ["dep:ammonia"]
+sanitize = ["dep:ammonia", "dep:html5ever"]
 
 [dependencies]
 ammonia = { workspace = true, optional = true }
 comrak = { workspace = true, optional = true }
 htmd = { workspace = true, optional = true }
+html5ever = { workspace = true, optional = true }
 mdream = { workspace = true, optional = true }
 pulldown-cmark = { workspace = true, optional = true }
 serde.workspace = true

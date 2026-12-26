@@ -185,3 +185,18 @@ def test_sanitize():
     assert 'id="t"' not in mkconvert.sanitize(html)
     assert 'id="t"' in mkconvert.sanitize(html, extra_attributes={"*": {"id"}})
     assert mkconvert.sanitize("<x-a>b</x-a>", extra_tags={"x-a"}) == "<x-a>b</x-a>"
+
+
+@pytest.mark.parametrize("parser", PARSERS)
+@pytest.mark.parametrize("heading_id_prefix", ["", "user-"])
+def test_sanitize_id_prefix(parser, heading_id_prefix):
+    source = '# T\n\n[t](#t) <a id="raw">x</a> [r](#raw) n[^note]\n\n[^note]: Note\n'
+    options = MarkdownOptions(heading_ids=True, heading_id_prefix=heading_id_prefix, footnotes=True)
+    html = mkconvert.to_html(source, parser=parser, options=options)
+    clean = mkconvert.sanitize(html, preset="markdown", id_prefix="user-")
+    ids = re.findall(r'id="([^"]*)"', clean)
+    links = re.findall(r'href="#([^"]*)"', clean)
+    assert {"user-t", "user-raw"} < set(ids)
+    assert all(id_.startswith("user-") for id_ in ids)
+    assert set(links) <= set(ids)
+    assert len(links) >= 3

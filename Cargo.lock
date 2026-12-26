@@ -641,6 +641,7 @@ dependencies = [
  "ammonia",
  "comrak",
  "htmd",
+ "html5ever",
  "mdream",
  "proptest",
  "pulldown-cmark",

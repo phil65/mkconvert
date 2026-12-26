@@ -202,14 +202,19 @@ def sanitize(
     html: str,
     *,
     preset: Literal["default", "markdown"] = "default",
+    id_prefix: str = "",
     extra_tags: Iterable[str] = (),
     extra_attributes: Mapping[str, Iterable[str]] | None = None,
 ) -> str:
     """Remove everything from HTML that isn't allowed (with ammonia).
 
     Scripts, event handlers and `javascript:` URLs are removed always. Ids can shadow global
-    JavaScript names (DOM clobbering); if that matters, prefix them
-    (`MarkdownOptions.heading_id_prefix`).
+    JavaScript names (DOM clobbering). The `"default"` preset drops them; if you keep them, set
+    `id_prefix`. `MarkdownOptions.heading_id_prefix` is not enough: it leaves out the ids in raw
+    HTML and those of footnotes.
+
+    HTML with elements nested more than 512 levels deep is escaped instead: its source is shown.
+    So is HTML that would take very long for other reasons, e.g. a tag with thousands of attributes.
 
     Args:
         html: HTML to clean.
@@ -217,6 +222,9 @@ def sanitize(
             parsers produce: ids, classes, titles, task list checkboxes (every `<input>`
             becomes a disabled checkbox), table alignment (`style` with only `text-align`),
             footnote sections and math markup.
+        id_prefix: Put this in front of every id that doesn't start with it, and where attributes
+            refer to ids (`#` links, `headers` of table cells, `for`, `aria-labelledby` etc.), e.g.
+            `"user-"`.
         extra_tags: More tags to allow.
         extra_attributes: More attributes to allow, per tag; the key `"*"` means all tags. Links
             get `rel="noopener noreferrer"`, unless `rel` is allowed for `"a"` or `"*"`: then they
@@ -231,13 +239,14 @@ def sanitize(
             msg = f"<{tag}> is always removed and can't be allowed"
             raise ValueError(msg)
     attributes = {tag: list(names) for tag, names in (extra_attributes or {}).items()}
-    return _mkconvert.sanitize(html, preset, list(extra_tags), attributes)
+    return _mkconvert.sanitize(html, preset, list(extra_tags), attributes, id_prefix)
 
 
 def extract_headings(html: str) -> list[TocEntry]:
     """All `<h1>` .. `<h6>` of any HTML in document order, as a flat list.
 
-    The headings of rendered Markdown are in `Document.headings`.
+    The headings of rendered Markdown are in `Document.headings`. Those after elements nested more
+    than 512 levels deep are left out.
     """
     return list(_headings(_mkconvert.extract_headings(html)))
 
