@@ -1,8 +1,8 @@
 //! What mkconvert promises on top of the engines.
 
 use mkconvert::{
-    Error, Event, FormatOptions, HtmlEngine, HtmlToMarkdownOptions, MarkdownEngine,
-    MarkdownOptions, Tag, events, format_markdown, render, to_markdown,
+    CodeBlockStyle, Error, Event, FormatOptions, HeadingStyle, HtmlEngine, HtmlToMarkdownOptions,
+    LineBreak, MarkdownEngine, MarkdownOptions, Tag, events, format_markdown, render, to_markdown,
 };
 
 fn html(source: &str, options: &MarkdownOptions) -> [String; 2] {
@@ -317,6 +317,41 @@ fn formatting_again_changes_nothing() {
 }
 
 #[test]
+fn formatting_keeps_what_is_not_rendered() {
+    let options = MarkdownOptions {
+        footnotes: true,
+        ..Default::default()
+    };
+    for (source, expected) in [
+        (
+            "[//]: # (TODO: check)\n\nText\n\n[//]: # (Later)\n",
+            "[//]: # \"TODO: check\"\n\nText\n\n[//]: # \"Later\"\n",
+        ),
+        // Reference links become inline links, then their definitions have no use.
+        (
+            "[a][used] ![b][] [é]\r\n\r\n[used]: /u\r\n[b]: /b 'B'\r\n[É]: /e\r\n[later]: </l>\r\n",
+            "[a](/u) ![b](/b \"B\") [é](/e)\n\n[later]: /l\n",
+        ),
+        ("[a](/u)\n\n[later]: /u\n", "[a](/u)\n\n[later]: /u\n"),
+        (
+            "- [x]\n\n  [x]: /x\n  [y]: /y\n\n> [z]: /z\n",
+            "- [x](/x)\n  \n  [y]: /y\n\n> [z]: /z\n",
+        ),
+        ("[only]: /used\n[only]\n", "[only](/used)\n"),
+        // Footnotes stay where they are.
+        (
+            "One[^1]\n\n[^1]: First.\n\nTwo\n\n[^2]: Not used yet.\n",
+            "One[^1]\n\n[^1]:\n    First.\n\nTwo\n\n[^2]:\n    Not used yet.\n",
+        ),
+        ("```text\n[a]: /a\n```\n", "```text\n[a]: /a\n```\n"),
+    ] {
+        let format = |text| format_markdown(text, &options, FormatOptions::default());
+        assert_eq!(format(source), expected);
+        assert_eq!(format(expected), expected);
+    }
+}
+
+#[test]
 fn formatting_writes_one_kind_of_line_end() {
     let format =
         |text| format_markdown(text, &MarkdownOptions::default(), FormatOptions::default());
@@ -566,4 +601,142 @@ fn spans_are_inside_of_their_container() {
         found.unwrap().1.end
     };
     assert!(end(|t| matches!(t, Tag::ListItem)) <= end(|t| matches!(t, Tag::List { .. })));
+}
+
+fn htmd(html: &str, options: &HtmlToMarkdownOptions) -> String {
+    to_markdown(html, HtmlEngine::Htmd, options).unwrap()
+}
+
+#[test]
+fn htmd_makes_code_blocks_of_preformatted_text() {
+    for (html, expected) in [
+        (
+            "<pre>def f():\n    return 1\n\n# comment\n* x\n</pre><p>after</p>",
+            "```\ndef f():\n    return 1\n\n# comment\n* x\n```\n\nafter\n",
+        ),
+        // As in manual pages, which have it without a class.
+        (
+            "<pre class=\"x language-sh\"><b>ls</b> [<i>file</i>]<br>```</pre>",
+            "````sh\nls [file]\n```\n````\n",
+        ),
+        (
+            "<ul><li>a<pre><div>b</div><div>c</div></pre></li></ul>",
+            "- a\n\n  ```\n  b\n  c\n  ```\n",
+        ),
+        (
+            "<pre>a<script>b</script><nav>c</nav></pre><pre> </pre>",
+            "```\na\n```\n",
+        ),
+    ] {
+        let options = HtmlToMarkdownOptions {
+            skip_tags: vec!["NAV".to_owned()],
+            ..Default::default()
+        };
+        assert_eq!(htmd(html, &options), expected);
+    }
+    let options = HtmlToMarkdownOptions {
+        code_block_style: CodeBlockStyle::Indented,
+        ..Default::default()
+    };
+    assert_eq!(htmd("<pre>a\n  b</pre>", &options), "    a\n      b\n");
+}
+
+#[test]
+fn htmd_closes_code_blocks() {
+    let options = HtmlToMarkdownOptions::default();
+    for (html, expected) in [
+        (
+            "<pre><code>x = 1\n</code><button>Copy</button></pre><h2>Next</h2>",
+            "```\nx = 1\n```\n\n## Next\n",
+        ),
+        (
+            "<pre><button>Copy</button><code>x</code></pre><p>a</p>",
+            "```\nx\n```\n\na\n",
+        ),
+        (
+            "<pre><span>$ </span><code class=\"language-sh\">ls <b>x</b></code> # y</pre>",
+            "```sh\n$ ls x # y\n```\n",
+        ),
+        (
+            "<pre><code>a</code>\n<code>b</code></pre>",
+            "```\na\nb\n```\n",
+        ),
+        ("<pre><code></code></pre>", "```\n\n```\n"),
+    ] {
+        assert_eq!(htmd(html, &options), expected);
+    }
+}
+
+#[test]
+fn underscores_in_words_are_not_escaped() {
+    let html = "<title>my_title</title><p>See https://e.org/my_page__1, <b>first_last@e.org</b> \
+                or _x_ y_ <a href=\"/a_b\">é_1</a> <code>a\\_b</code></p>\
+                <pre><code class=\"language-my_lang\">c_d</code></pre>";
+    let expected = "See https://e.org/my_page__1, **first_last@e.org** or \\_x\\_ y\\_ \
+                    [é_1](/a_b) `a\\_b`\n\n```my_lang\nc_d\n```\n";
+    let options = HtmlToMarkdownOptions::default();
+    for engine in HtmlEngine::ALL {
+        assert_eq!(
+            to_markdown(html, *engine, &options).unwrap(),
+            expected,
+            "{engine}"
+        );
+        let page = mkconvert::convert_page(html, *engine, &options).unwrap();
+        assert_eq!(page.markdown, expected, "{engine}");
+        assert_eq!(page.title.as_deref(), Some("my_title"), "{engine}");
+        // Characters of the HTML that could be taken for the one used inside.
+        let private: String = ('\u{E000}'..'\u{E010}').collect();
+        for html in [format!("<p>{private}</p>"), "<p>\u{E000}</p>".to_owned()] {
+            let markdown = to_markdown(&html.replace("</p>", "a_b</p>"), *engine, &options);
+            let text = html.replace("<p>", "").replace("</p>", "a_b\n");
+            assert_eq!(markdown.unwrap().replace('\\', ""), text, "{engine}");
+        }
+    }
+    let options = HtmlToMarkdownOptions {
+        skip_tags: vec!["x_y".to_owned()],
+        ..Default::default()
+    };
+    for engine in HtmlEngine::ALL {
+        let markdown = to_markdown("a<x_y>b</x_y>", *engine, &options).unwrap();
+        assert_eq!(markdown, "a\n", "{engine}");
+    }
+}
+
+#[test]
+fn htmd_emphasis_can_be_read_next_to_letters() {
+    let options = HtmlToMarkdownOptions::default();
+    for (html, expected) in [
+        ("<b>Note:</b>text", "**Note**:text\n"),
+        ("<b>Note:</b> text", "**Note:** text\n"),
+        (
+            "<span><b>Note :</b></span><!-- --><span>text</span>",
+            "**Note** :text\n",
+        ),
+        ("見て<b>「重要」</b>です", "見て「**重要**」です\n"),
+        ("a<i>(b)</i>, c", "a(*b)*, c\n"),
+        ("a<b>?!</b>b", "a?!b\n"),
+        ("a<b>b</b>c", "a**b**c\n"),
+        // These are left to the engine.
+        ("<b><a href=\"/x\">a</a></b>b", "**[a](/x)**b\n"),
+        ("<b>a*</b>b", "**a\\***b\n"),
+        ("<p><b>a:</b></p>b", "**a:**\n\nb\n"),
+    ] {
+        assert_eq!(htmd(html, &options), expected, "{html}");
+    }
+}
+
+#[test]
+fn htmd_keeps_headings_on_one_line() {
+    let html = "<h1>Part 1<br>Title</h1><h3>a<br><b>b<br>c</b></h3><p>d<br>e</p>";
+    let mut options = HtmlToMarkdownOptions::default();
+    assert_eq!(
+        htmd(html, &options),
+        "# Part 1<br>Title\n\n### a<br>**b<br>c**\n\nd  \ne\n"
+    );
+    options.heading_style = HeadingStyle::Setext;
+    options.line_break = LineBreak::Backslash;
+    assert_eq!(
+        htmd(html, &options),
+        "Part 1\\\nTitle\n=============\n\n### a<br>**b<br>c**\n\nd\\\ne\n"
+    );
 }

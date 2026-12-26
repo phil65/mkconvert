@@ -1,9 +1,11 @@
 """The option dataclasses: as pydantic submodels, and wrong values."""
 
 import dataclasses
+import inspect
 import json
 import subprocess
 import sys
+import typing
 
 import mkconvert
 import pytest
@@ -94,3 +96,14 @@ def test_gfm():
     }
     with pytest.raises(TypeError, match="tabels"):
         MarkdownOptions.gfm(tabels=True)
+
+
+@pytest.mark.parametrize(
+    "name", [name for name in mkconvert.__all__ if inspect.isfunction(getattr(mkconvert, name))]
+)
+def test_signatures_can_be_read(name):
+    function = getattr(mkconvert, name)
+    assert typing.get_type_hints(function).keys() == {
+        *inspect.signature(function).parameters,
+        "return",
+    }

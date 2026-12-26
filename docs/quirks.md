@@ -33,6 +33,8 @@ What still differs between the engines, although the options are the same.
 - Display math on lines of its own is written on one line: `$$ y = 2 $$`. Math with a TeX comment
   (`%`) keeps its lines.
 - `<!-- end list -->` is put between a list and a following list or indented code block.
+- Reference links become inline links. Link definitions stay if no link refers to them, and so do
+  comments: `[//]: # (text)` is written as `[//]: # "text"`.
 
 ## Front matter
 
