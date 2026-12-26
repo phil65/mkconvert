@@ -636,7 +636,7 @@ dependencies = [
 
 [[package]]
 name = "mkconvert"
-version = "4.1.1"
+version = "4.2.0"
 dependencies = [
  "ammonia",
  "comrak",
@@ -652,7 +652,7 @@ dependencies = [
 
 [[package]]
 name = "mkconvert-cli"
-version = "4.1.1"
+version = "4.2.0"
 dependencies = [
  "clap",
  "mkconvert",
@@ -664,7 +664,7 @@ dependencies = [
 
 [[package]]
 name = "mkconvert-py"
-version = "4.1.1"
+version = "4.2.0"
 dependencies = [
  "mkconvert",
  "mkconvert-cli",
