@@ -13,6 +13,7 @@ pub use page::{HtmlPage, convert_page};
 
 use underscores::Underscores;
 
+use crate::nesting::with_stack;
 use crate::{HtmlEngine, HtmlToMarkdownOptions, Result, TranslationMode, split_front_matter};
 
 /// Convert HTML to Markdown.
@@ -36,12 +37,14 @@ pub fn to_markdown(
     engine: HtmlEngine,
     options: &HtmlToMarkdownOptions,
 ) -> Result<String> {
-    let hidden = Underscores::hide(html, options);
-    let markdown = match engine {
-        HtmlEngine::Mdream => mdream::convert(&hidden.html, options),
-        HtmlEngine::Htmd => htmd::convert(&hidden.html, options)?,
-    };
-    Ok(finish(markdown, &hidden, engine, options))
+    with_stack(|| {
+        let hidden = Underscores::hide(html, options);
+        let markdown = match engine {
+            HtmlEngine::Mdream => mdream::convert(&hidden.html, options),
+            HtmlEngine::Htmd => htmd::convert(&hidden.html, options)?,
+        };
+        Ok(finish(markdown, &hidden, engine, options))
+    })
 }
 
 /// What the engines don't do: text stays text, all line ends are `\n`, a rule at the start is not the

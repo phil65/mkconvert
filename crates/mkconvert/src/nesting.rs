@@ -31,6 +31,12 @@ const MAX_MERGED: usize = 5_000_000;
 /// the end of its text. This many take a second or two.
 const MAX_SEARCHED: usize = 40_000_000_000;
 
+/// Runs `f` with enough stack for [`MAX_DEPTH`] levels: the engines recurse into elements. That takes up
+/// to about 1 MB, in a debug build several, and a thread may have less (the main one on Windows has 1 MB).
+pub(crate) fn with_stack<T>(f: impl FnOnce() -> T) -> T {
+    stacker::maybe_grow(6 << 20, 8 << 20, f)
+}
+
 /// How HTML is parsed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(not(all(feature = "html", feature = "sanitize")), allow(dead_code))]

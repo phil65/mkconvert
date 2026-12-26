@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use ammonia::Builder;
 
-use crate::nesting::{self, Kind};
+use crate::nesting::{self, Kind, with_stack};
 use crate::options::named_enum;
 
 named_enum! {
@@ -142,7 +142,7 @@ pub fn sanitize(html: &str, options: &SanitizeOptions) -> String {
             Some(prefix_references(&prefix, tag, attribute, value))
         });
     }
-    builder.clean(html).to_string()
+    with_stack(|| builder.clean(html).to_string())
 }
 
 /// The value of an attribute that refers to ids, with `prefix` in front of them.

@@ -4,7 +4,7 @@ use htmd::HtmlToMarkdown;
 use htmd::node::{Node, Tree};
 
 use crate::Heading;
-use crate::nesting::{self, Kind};
+use crate::nesting::{self, Kind, with_stack};
 
 /// All `<h1>` to `<h6>` of `html` in document order, with an HTML5 parser.
 ///
@@ -12,30 +12,34 @@ use crate::nesting::{self, Kind};
 /// Those after elements nested more than 512 levels deep are left out.
 #[must_use]
 pub fn extract_headings(html: &str) -> Vec<Heading> {
-    let Some(tree) = tree(html) else {
-        return Vec::new();
-    };
-    let mut headings = Vec::new();
-    // `find` visits every node in document order.
-    tree.root().find(|node| {
-        if let Some(level) = heading_level(node) {
-            headings.push(Heading {
-                level,
-                text: text(node),
-                id: node.attr("id").map(|id| id.as_ref().to_owned()),
-            });
-        }
-        false
-    });
-    headings
+    with_stack(|| {
+        let Some(tree) = tree(html) else {
+            return Vec::new();
+        };
+        let mut headings = Vec::new();
+        // `find` visits every node in document order.
+        tree.root().find(|node| {
+            if let Some(level) = heading_level(node) {
+                headings.push(Heading {
+                    level,
+                    text: text(node),
+                    id: node.attr("id").map(|id| id.as_ref().to_owned()),
+                });
+            }
+            false
+        });
+        headings
+    })
 }
 
 /// The text of the first `<h1>` of `html`.
 #[must_use]
 pub fn extract_title(html: &str) -> Option<String> {
-    let tree = tree(html)?;
-    let title = tree.root().find(|node| heading_level(node) == Some(1))?;
-    Some(text(&title))
+    with_stack(|| {
+        let tree = tree(html)?;
+        let title = tree.root().find(|node| heading_level(node) == Some(1))?;
+        Some(text(&title))
+    })
 }
 
 /// `html` as an HTML5 parser reads it, up to where that would take very long.

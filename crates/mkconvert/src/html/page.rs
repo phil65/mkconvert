@@ -6,6 +6,7 @@ use super::{
     Underscores, finish,
     headings::{text, tree},
 };
+use crate::nesting::with_stack;
 use crate::{HtmlEngine, HtmlToMarkdownOptions, Result};
 
 /// An HTML page as Markdown, with what its `<head>` says about it.
@@ -94,22 +95,24 @@ pub fn convert_page(
     engine: HtmlEngine,
     options: &HtmlToMarkdownOptions,
 ) -> Result<HtmlPage> {
-    let hidden = Underscores::hide(html, options);
-    let (markdown, tree) = match engine {
-        HtmlEngine::Mdream => (
-            super::mdream::convert(&hidden.html, options),
-            tree(&hidden.html),
-        ),
-        HtmlEngine::Htmd => {
-            let (markdown, tree) = super::htmd::convert_with_tree(&hidden.html, options)?;
-            (markdown, Some(tree))
+    with_stack(|| {
+        let hidden = Underscores::hide(html, options);
+        let (markdown, tree) = match engine {
+            HtmlEngine::Mdream => (
+                super::mdream::convert(&hidden.html, options),
+                tree(&hidden.html),
+            ),
+            HtmlEngine::Htmd => {
+                let (markdown, tree) = super::htmd::convert_with_tree(&hidden.html, options)?;
+                (markdown, Some(tree))
+            }
+        };
+        let mut page = HtmlPage::new(finish(markdown, &hidden, engine, options), tree.as_ref());
+        page.title = page.title.map(|title| hidden.restore(title));
+        for (name, content) in &mut page.meta {
+            *name = hidden.restore(std::mem::take(name));
+            *content = hidden.restore(std::mem::take(content));
         }
-    };
-    let mut page = HtmlPage::new(finish(markdown, &hidden, engine, options), tree.as_ref());
-    page.title = page.title.map(|title| hidden.restore(title));
-    for (name, content) in &mut page.meta {
-        *name = hidden.restore(std::mem::take(name));
-        *content = hidden.restore(std::mem::take(content));
-    }
-    Ok(page)
+        Ok(page)
+    })
 }

@@ -2,8 +2,9 @@
 
 use mkconvert::{
     CodeBlockStyle, CodeFence, Error, Event, FormatOptions, HeadingStyle, HtmlEngine,
-    HtmlToMarkdownOptions, LineBreak, MarkdownEngine, MarkdownOptions, Tag, TranslationMode,
-    events, format_markdown, render, to_markdown,
+    HtmlToMarkdownOptions, LineBreak, MarkdownEngine, MarkdownOptions, SanitizeOptions, Tag,
+    TranslationMode, convert_page, events, extract_headings, extract_title, format_markdown,
+    render, sanitize, to_markdown,
 };
 
 fn html(source: &str, options: &MarkdownOptions) -> [String; 2] {
@@ -214,6 +215,27 @@ fn deep_html_is_converted_or_an_error() {
         // mdream drops text that is nested more than about 500 levels deep.
         assert!(to_markdown(&nested(5000), HtmlEngine::Mdream, &options).is_ok());
     }
+}
+
+/// The main thread on Windows has 1 MB, others on macOS have 512 KB.
+#[test]
+fn deep_html_needs_no_large_stack() {
+    let convert = || {
+        let options = HtmlToMarkdownOptions::default();
+        for (open, close) in [("<div>", "</div>"), ("<ul><li>", "</li></ul>")] {
+            let depth = 500 / open.matches('<').count();
+            let html = format!("{}deep{}", open.repeat(depth), close.repeat(depth));
+            for engine in HtmlEngine::ALL {
+                to_markdown(&html, *engine, &options).unwrap();
+                convert_page(&html, *engine, &options).unwrap();
+            }
+            assert!(extract_headings(&html).is_empty());
+            assert_eq!(extract_title(&html), None);
+            assert!(sanitize(&html, &SanitizeOptions::default()).contains("deep"));
+        }
+    };
+    let thread = std::thread::Builder::new().stack_size(400 << 10);
+    thread.spawn(convert).unwrap().join().unwrap();
 }
 
 #[test]
