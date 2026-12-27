@@ -56,7 +56,17 @@ fn heading_level(node: &Node<'_>) -> Option<u8> {
     }
 }
 
-/// The visible text in `element` with collapsed whitespace, without that of headings inside it.
+/// Elements whose descendants are not part of a heading's visible text.
+fn skip_descendants(node: &Node<'_>) -> bool {
+    heading_level(node).is_some()
+        || matches!(
+            node.tag_name(),
+            Some("head" | "script" | "style" | "template" | "noscript" | "svg")
+        )
+}
+
+/// The visible text in `element` with collapsed whitespace, without nested headings or non-visible
+/// elements.
 pub(super) fn text(element: &Node<'_>) -> String {
     let mut text = String::new();
     let mut next = element.first_child();
@@ -67,7 +77,7 @@ pub(super) fn text(element: &Node<'_>) -> String {
         } else if node.tag_name() == Some("br") {
             text.push(' ');
         }
-        if heading_level(&node).is_none()
+        if !skip_descendants(&node)
             && let Some(child) = node.first_child()
         {
             depth += 1;
@@ -116,6 +126,30 @@ mod tests {
         assert_eq!(extract_title(html).as_deref(), Some("abef"));
         let html = "<h1><span>a".repeat(200);
         assert_eq!(texts(&html), vec!["a"; 200]);
+    }
+
+    #[test]
+    fn skips_non_visible_elements_in_headings() {
+        let svg = r##"<h2 id="install">Install <a href="#install"><svg><title>Permalink</title><desc>Anchor</desc><style>.a{fill:none}</style><path d="M0 0"/></svg></a></h2>"##;
+        let headings = extract_headings(svg);
+        assert_eq!(headings.len(), 1);
+        assert_eq!(headings[0].level, 2);
+        assert_eq!(headings[0].text, "Install");
+        assert_eq!(headings[0].id.as_deref(), Some("install"));
+
+        for html in [
+            "<h1>Title <script>window.__x=1;</script></h1>",
+            "<h1>Title <SCRIPT>window.__x=1;</SCRIPT></h1>",
+            "<h1>Title <style>h1{color:red}</style></h1>",
+            "<h1>Title <noscript>enable js</noscript></h1>",
+            "<h1>Title <template>hidden</template></h1>",
+            "<h1><svg><title>Icon</title></svg> Title <a href='#'><span><svg><text>#</text></svg></span></a></h1>",
+        ] {
+            let headings = extract_headings(html);
+            assert_eq!(headings.len(), 1, "{html}");
+            assert_eq!(headings[0].text, "Title", "{html}");
+            assert_eq!(extract_title(html).as_deref(), Some("Title"), "{html}");
+        }
     }
 
     #[test]
