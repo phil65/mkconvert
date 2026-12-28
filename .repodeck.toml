@@ -1,0 +1,17 @@
+#:schema https://raw.githubusercontent.com/phil65/repodeck/main/schema/repodeck.schema.json
+schema_version = 1
+
+[[watch]]
+name = "CommonMark"
+type = "github-release"
+repo = "commonmark/commonmark-spec"
+pin_regex = { file = "crates/mkconvert-py/tests/test_spec.py", pattern = 'commonmark-([0-9.]+)\.json' }
+code = ["crates/mkconvert-py/tests/data/"]
+
+[[watch]]
+name = "GitHub Flavored Markdown"
+type = "manual"
+url = "https://github.github.com/gfm/"
+pin_regex = { file = "crates/mkconvert-py/tests/test_spec.py", pattern = 'gfm-([0-9.]+)\.json' }
+cadence = "90d"
+code = ["crates/mkconvert-py/tests/data/"]

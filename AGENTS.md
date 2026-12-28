@@ -74,5 +74,5 @@ option is missing).
 
 | Spec | URL | Targets | Code | Update check |
 |---|---|---|---|---|
-| CommonMark | https://spec.commonmark.org/ | 0.31.2 | `crates/mkconvert-py/tests/data/commonmark-0.31.2.json` | https://spec.commonmark.org/changelog.txt |
-| GitHub Flavored Markdown | https://github.github.com/gfm/ | 0.29 (extensions, no tag filter) | `crates/mkconvert-py/tests/data/gfm-0.29.json` | same URL |
+| CommonMark | https://spec.commonmark.org/ | the version in the file name | `crates/mkconvert-py/tests/data/commonmark-0.31.2.json` | https://spec.commonmark.org/changelog.txt |
+| GitHub Flavored Markdown | https://github.github.com/gfm/ | the version in the file name (extensions, no tag filter) | `crates/mkconvert-py/tests/data/gfm-0.29.json` | same URL |
